@@ -8,7 +8,6 @@ import {
   Eye,
   FileSignature,
   Globe2,
-  Info,
   Loader2,
   Lock,
   LogIn,
@@ -514,19 +513,8 @@ function RegistrationForm({ session, initial, onSignOut }: { session: PresidentS
                 Confirmo que tots els jugadors (i els pares o tutors dels menors) han signat el paper de drets d’imatge.
               </Check>
               <Check checked={data.confirm.insurance} onChange={(v) => change((d) => ({ ...d, confirm: { ...d.confirm, insurance: v } }))}>
-                Entenc i accepto que el torneig <strong className="text-white">no té cap assegurança</strong> (ni d’accidents ni de responsabilitat civil): els jugadors i el cos tècnic hi participen sota la
-                seva responsabilitat i, en el cas dels menors, la dels seus pares o tutors.
+                Entenc i accepto que el torneig no té cap assegurança mèdica.
               </Check>
-              <p className="flex gap-2 rounded-xl border border-sky-400/20 bg-sky-400/[0.05] px-3 py-2 text-xs text-sky-100">
-                <Info size={14} className="mt-0.5 shrink-0" />
-                <span>
-                  No hi estàs d’acord? No enviïs la inscripció i posa’t en contacte amb l’organització a{' '}
-                  <a className="font-bold text-amber-300 underline" href={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscripció: assegurança del torneig')}`}>
-                    {SITE.email}
-                  </a>
-                  .
-                </span>
-              </p>
             </div>
             {issues.length > 0 ? (
               <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] p-4">

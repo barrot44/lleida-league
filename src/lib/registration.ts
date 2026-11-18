@@ -173,7 +173,7 @@ export function regIssues(d: RegData): string[] {
   if (incomplete.length) out.push(`${incomplete.length} ${incomplete.length === 1 ? 'jugador té' : 'jugadors tenen'} dades per completar`);
   if (!d.rightsDocs.length) out.push('El document de drets d’imatge signat');
   if (!d.confirm.truth || !d.confirm.rights) out.push('Les confirmacions del final (dades i drets d’imatge)');
-  if (!d.confirm.insurance) out.push('Acceptar que el torneig no té assegurança (si no hi estàs d’acord, parla amb l’organització)');
+  if (!d.confirm.insurance) out.push('Acceptar que el torneig no té cap assegurança mèdica');
   return out;
 }
 
