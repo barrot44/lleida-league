@@ -425,6 +425,7 @@ function Review({ reg, onClose, onChanged }: { reg: Registration; onClose: () =>
               <p className="text-sm text-amber-200">Encara no l’ha pujat.</p>
             )}
             <p className="mt-2 text-xs text-slate-500">{d.confirm.rights ? '✓ Ha confirmat que tothom l’ha signat.' : 'No ha confirmat les signatures.'}</p>
+            <p className={cn('mt-1 text-xs', d.confirm.insurance ? 'text-slate-500' : 'text-amber-200')}>{d.confirm.insurance ? '✓ Ha acceptat que el torneig no té assegurança.' : 'No ha acceptat que el torneig no té assegurança.'}</p>
           </div>
         </div>
 

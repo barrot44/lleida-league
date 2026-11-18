@@ -52,7 +52,8 @@ export interface RegData {
   players: RegPlayer[];
   /** Private paths of the signed image-rights papers (photos or PDF). */
   rightsDocs: string[];
-  confirm: { truth: boolean; rights: boolean };
+  /** truth: the data is real · rights: everybody signed the paper · insurance: accepts the tournament has no insurance. */
+  confirm: { truth: boolean; rights: boolean; insurance: boolean };
 }
 
 export interface Registration {
@@ -85,7 +86,7 @@ export const emptyData = (): RegData => ({
   staff: [],
   players: [],
   rightsDocs: [],
-  confirm: { truth: false, rights: false },
+  confirm: { truth: false, rights: false, insurance: false },
 });
 
 /** Tolerates rows saved by older versions (or an empty `{}` from a new account). */
@@ -171,7 +172,8 @@ export function regIssues(d: RegData): string[] {
   const incomplete = d.players.filter((p) => playerIssues(p, d.players).length);
   if (incomplete.length) out.push(`${incomplete.length} ${incomplete.length === 1 ? 'jugador té' : 'jugadors tenen'} dades per completar`);
   if (!d.rightsDocs.length) out.push('El document de drets d’imatge signat');
-  if (!d.confirm.truth || !d.confirm.rights) out.push('Les dues confirmacions del final');
+  if (!d.confirm.truth || !d.confirm.rights) out.push('Les confirmacions del final (dades i drets d’imatge)');
+  if (!d.confirm.insurance) out.push('Acceptar que el torneig no té assegurança (si no hi estàs d’acord, parla amb l’organització)');
   return out;
 }
 
