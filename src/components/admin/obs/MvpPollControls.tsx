@@ -8,7 +8,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { SectionCard } from '@/components/admin/fields';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { autoNotify } from '@/components/admin/obs/autoNotify';
-import { cn } from '@/lib/utils';
+import { cn, dorsalLabel } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -122,7 +122,7 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
                       onClick={() => setExcluded((x) => (on ? [...x, p.id] : x.filter((id) => id !== p.id)))}
                       className={cn('rounded-lg border px-2 py-1 text-xs font-bold transition', on ? (p.teamId === sb.home?.id ? 'border-amber-400/60 bg-amber-400/10 text-amber-100' : 'border-cyan-400/60 bg-cyan-400/10 text-cyan-100') : 'border-white/10 text-slate-500 line-through')}
                     >
-                      {p.dorsal} {p.name}
+                      {dorsalLabel(p.dorsal)} {p.name}
                     </button>
                   );
                 })}
@@ -144,7 +144,7 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
                 <span className="absolute inset-y-0 left-0 bg-amber-400/20 transition-all duration-700" style={{ width: `${r.pct}%` }} />
                 <span className="relative flex items-center justify-between gap-2">
                   <span className="truncate font-bold text-white">
-                    {i === 0 && r.votes > 0 && <Crown size={13} className="mr-1 inline text-amber-300" />}#{r.c.dorsal} {r.c.name} <span className="text-xs text-slate-400">{r.c.teamShort}</span>
+                    {i === 0 && r.votes > 0 && <Crown size={13} className="mr-1 inline text-amber-300" />}#{dorsalLabel(r.c.dorsal)} {r.c.name} <span className="text-xs text-slate-400">{r.c.teamShort}</span>
                   </span>
                   <span className="digital text-amber-300">
                     {r.pct}% · {r.votes}

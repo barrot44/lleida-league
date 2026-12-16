@@ -4,7 +4,7 @@ import type { Position } from '@/types';
 import { POSITION_LABEL, POSITION_SHORT } from '@/config/site';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
-import { formatDateLong } from '@/lib/utils';
+import { dorsalLabel, formatDateLong } from '@/lib/utils';
 import { PollGraphic } from '@/obs/overlay/PollGraphic';
 import { Walkout } from '@/obs/overlay/Walkout';
 import { Presidents } from '@/obs/overlay/Presidents';
@@ -78,7 +78,7 @@ function PitchToken({ player, team, delay }: { player: ObsPlayer; team: ObsTeam;
           <PlayerAvatar player={player} team={team} size={108} />
         </div>
         <span className="absolute -right-2 -top-1 grid h-[46px] w-[46px] place-items-center rounded-full border-2 border-slate-950 text-[26px] font-black text-slate-950" style={{ background: GOLD_GRADIENT }}>
-          {player.dorsal}
+          {dorsalLabel(player.dorsal)}
         </span>
       </div>
       <span className="mt-2 max-w-[210px] truncate rounded-lg bg-black/75 px-3 py-1 text-[24px] font-black uppercase leading-none text-white">{player.nickname || player.name}</span>
@@ -121,7 +121,7 @@ function LineupGraphic({ g, accent }: { g: G<'lineup'>; accent: string }) {
                 {g.bench.slice(0, 10).map((p) => (
                   <motion.li key={p.id} variants={listItem} className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.04] px-3 py-1.5">
                     <span className="grid h-[40px] w-[48px] shrink-0 place-items-center rounded-lg text-[24px] font-black text-slate-950" style={{ background: GOLD_GRADIENT }}>
-                      {p.dorsal}
+                      {dorsalLabel(p.dorsal)}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[26px] font-black uppercase text-white">{p.name}</span>
                     <span className="text-[18px] font-bold uppercase tracking-wider text-slate-400">{POSITION_SHORT[p.position]}</span>
@@ -150,11 +150,11 @@ function LineupGraphic({ g, accent }: { g: G<'lineup'>; accent: string }) {
               className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-white/10 px-3 pb-4 pt-5"
               style={{ background: `linear-gradient(180deg, ${alpha(g.team.primaryColor, 0.28)}, rgba(8,11,17,.6))` }}
             >
-              <span className="absolute right-3 top-1 text-[56px] font-black leading-none text-white/10">{p.dorsal}</span>
+              <span className="absolute right-3 top-1 text-[56px] font-black leading-none text-white/10">{dorsalLabel(p.dorsal)}</span>
               <PlayerAvatar player={p} team={g.team} size={104} />
               <p className="mt-3 w-full truncate text-center text-[26px] font-black uppercase leading-none text-white">{p.name}</p>
               <p className="mt-1.5 text-[17px] font-bold uppercase tracking-[0.2em] text-amber-300">
-                #{p.dorsal} · {POSITION_LABEL[p.position]}
+                #{dorsalLabel(p.dorsal)} · {POSITION_LABEL[p.position]}
               </p>
             </motion.div>
           ))}
@@ -237,7 +237,7 @@ function PlayerGraphic({ g, accent }: { g: G<'player'>; accent: string }) {
           className="absolute -right-6 top-0 text-[440px] font-black leading-none"
           style={{ color: 'transparent', WebkitTextStroke: '4px rgba(255,255,255,.22)' }}
         >
-          {player.dorsal}
+          {dorsalLabel(player.dorsal)}
         </motion.span>
         <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25, duration: 0.7, ease: EASE_OUT }} className="absolute inset-x-0 bottom-0 flex justify-center pb-10">
           <div className="rounded-[28px] p-[6px]" style={{ background: GOLD_GRADIENT, boxShadow: '0 0 60px rgba(251,191,36,.5)' }}>
@@ -259,7 +259,7 @@ function PlayerGraphic({ g, accent }: { g: G<'player'>; accent: string }) {
         </motion.h2>
         {player.nickname && <p className="mt-2 text-[36px] font-bold italic text-amber-300">«{player.nickname}»</p>}
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-4 flex items-center gap-3 text-[30px] font-bold uppercase tracking-[0.14em] text-slate-300">
-          <TeamCrest team={team} size={46} /> {team.name} · {POSITION_LABEL[player.position]} · #{player.dorsal}
+          <TeamCrest team={team} size={46} /> {team.name} · {POSITION_LABEL[player.position]} · #{dorsalLabel(player.dorsal)}
         </motion.p>
         <motion.div variants={listParent} initial="hidden" animate="show" className="mt-9 grid grid-cols-4 gap-4">
           {tiles.map(([label, value]) => (

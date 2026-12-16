@@ -3,6 +3,7 @@ import { Modal } from '@/components/ui/Modal';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { POSITION_SHORT } from '@/config/site';
 import { squadOrder } from '@/obs/state';
+import { dorsalLabel } from '@/lib/utils';
 
 interface Option {
   label: string;
@@ -60,7 +61,7 @@ export function PlayerPicker({ open, title, team, players, onPick, onClose, extr
                 <PlayerAvatar player={p} team={team} size={44} />
                 <span className="min-w-0">
                   <span className="block truncate font-display text-base font-black uppercase leading-tight text-white">
-                    <span className="text-amber-300">{p.dorsal}</span> {p.name}
+                    <span className="text-amber-300">{dorsalLabel(p.dorsal)}</span> {p.name}
                   </span>
                   <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{POSITION_SHORT[p.position]}</span>
                 </span>

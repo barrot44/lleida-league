@@ -7,7 +7,7 @@ import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { useUiStore } from '@/store/useUiStore';
 import { CandidateMark } from '@/components/vote/CandidateMark';
-import { cn } from '@/lib/utils';
+import { cn, dorsalLabel } from '@/lib/utils';
 
 /** The whole vote experience: pick a player (or a prediction answer), confirm, then follow the live results. */
 export function MvpVoteBox({ poll, compact }: { poll: MvpPoll; compact?: boolean }) {
@@ -57,7 +57,7 @@ export function MvpVoteBox({ poll, compact }: { poll: MvpPoll; compact?: boolean
                     {r.c.name}
                   </span>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {!r.c.option && `${r.c.teamShort} · #${r.c.dorsal} `}
+                    {!r.c.option && `${r.c.teamShort} · #${dorsalLabel(r.c.dorsal)} `}
                     {mine && <span className="text-amber-300">{r.c.option ? 'El teu pronòstic' : '· El teu vot'}</span>}
                   </span>
                 </span>
@@ -105,7 +105,7 @@ export function MvpVoteBox({ poll, compact }: { poll: MvpPoll; compact?: boolean
                       <PlayerAvatar player={c} team={candidateTeam(c)} size={compact ? 48 : 60} />
                       <span className="w-full truncate font-display text-sm font-black uppercase leading-tight text-white">{c.nickname || c.name}</span>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                        #{c.dorsal} · {POSITION_SHORT[c.position]}
+                        #{dorsalLabel(c.dorsal)} · {POSITION_SHORT[c.position]}
                       </span>
                     </button>
                   ))}

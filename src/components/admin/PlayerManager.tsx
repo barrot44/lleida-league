@@ -10,7 +10,7 @@ import { CATEGORIES, ROLE_OPTIONS, isKeeper } from '@/config/site';
 import { emptyStats } from '@/lib/standings';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
-import { uid } from '@/lib/utils';
+import { dorsalLabel, parseDorsal, uid } from '@/lib/utils';
 
 const STAT_FIELDS: { key: keyof PlayerStats; label: string }[] = [
   { key: 'goals', label: 'Gols' },
@@ -56,8 +56,8 @@ function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boo
             <Field label="Malnom (opcional)">
               <input className="input" value={p.nickname ?? ''} onChange={(e) => patch({ nickname: e.target.value })} />
             </Field>
-            <Field label="Dorsal">
-              <input type="number" min={0} max={99} className="input" value={p.dorsal} onChange={(e) => patch({ dorsal: Math.min(99, Math.max(0, Number(e.target.value) || 0)) })} />
+            <Field label="Dorsal" hint="Del 0 al 99, o 00.">
+              <input type="text" inputMode="numeric" maxLength={2} className="input" value={dorsalLabel(p.dorsal)} onChange={(e) => patch({ dorsal: parseDorsal(e.target.value) ?? 0 })} />
             </Field>
             <Field label="Equip">
               <select className="input" value={p.teamId} onChange={(e) => patch({ teamId: e.target.value })}>
@@ -187,7 +187,7 @@ export function PlayerManager() {
           <tbody>
             {list.map((p) => (
               <tr key={p.id} className="border-b border-white/[0.05] last:border-0 hover:bg-white/[0.03]">
-                <td className="py-2 pl-4 font-display text-lg font-black text-amber-300">{p.dorsal}</td>
+                <td className="py-2 pl-4 font-display text-lg font-black text-amber-300">{dorsalLabel(p.dorsal)}</td>
                 <td className="py-2">
                   <div className="flex items-center gap-3">
                     <PlayerAvatar player={p} team={activeTeam} size={36} />

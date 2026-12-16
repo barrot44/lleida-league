@@ -4,6 +4,7 @@ import { POSITION_SHORT } from '@/config/site';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { TiltCard } from '@/components/ui/TiltCard';
+import { dorsalLabel } from '@/lib/utils';
 
 interface Props {
   player: Player;
@@ -47,7 +48,7 @@ export function PlayerCard({ player, team, size = 260, ribbon, tilt = true, onCl
           aria-hidden
           className="pointer-events-none absolute -right-[0.1em] top-[0.2em] select-none font-display text-[13em] font-black leading-none text-white/[0.05]"
         >
-          {player.dorsal}
+          {dorsalLabel(player.dorsal)}
         </span>
         <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'repeating-linear-gradient(135deg,#fff 0 1px,transparent 1px 9px)' }} />
 

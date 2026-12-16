@@ -10,7 +10,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
 import { teamResults } from '@/lib/standings';
 import { KIND_LABEL, balances, newestFirst, signed } from '@/lib/lleidalitos';
-import { cn, formatDay, matchTimestamp } from '@/lib/utils';
+import { cn, dorsalLabel, formatDay, matchTimestamp } from '@/lib/utils';
 import { squadOrder } from '@/obs/state';
 
 
@@ -131,7 +131,7 @@ export function TeamModal({ id, open, onClose }: { id: string; open: boolean; on
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-white">{p.name}</p>
                       <p className="flex items-center gap-2 text-xs text-slate-400">
-                        <span className="font-display font-black text-amber-300">#{p.dorsal}</span>
+                        <span className="font-display font-black text-amber-300">#{dorsalLabel(p.dorsal)}</span>
                         <PositionTag position={p.position} />
                       </p>
                     </div>

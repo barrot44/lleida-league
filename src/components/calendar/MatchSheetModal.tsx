@@ -12,7 +12,7 @@ import { CATEGORY_BY_ID, POSITION_LABEL } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useLookups } from '@/hooks/useLeagueView';
-import { formatDateLong } from '@/lib/utils';
+import { dorsalLabel, formatDateLong } from '@/lib/utils';
 import { isPrediction, useOpenPoll } from '@/lib/mvp';
 import { MvpVoteBox } from '@/components/vote/MvpVoteBox';
 import { cn } from '@/lib/utils';
@@ -136,7 +136,7 @@ export function MatchSheetModal({ id, open, onClose }: { id: string; open: boole
               </p>
               <p className="truncate font-display text-2xl font-black uppercase text-white">{mvp.name}</p>
               <p className="text-xs text-slate-400">
-                {mvpTeam?.name} · #{mvp.dorsal} · {POSITION_LABEL[mvp.position]}
+                {mvpTeam?.name} · #{dorsalLabel(mvp.dorsal)} · {POSITION_LABEL[mvp.position]}
               </p>
             </div>
           </button>

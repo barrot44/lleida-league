@@ -5,7 +5,7 @@ import { Field } from '@/components/admin/fields';
 import { FacePhoto, PrivateDoc } from '@/components/registration/uploads';
 import { useUiStore } from '@/store/useUiStore';
 import { ageOf, deletePrivate, type PresidentSession, type RegPlayer } from '@/lib/registration';
-import { cn } from '@/lib/utils';
+import { cn, dorsalLabel, parseDorsal } from '@/lib/utils';
 
 interface Props {
   initial: RegPlayer;
@@ -26,7 +26,7 @@ export function PlayerEditor({ initial, isNew, others, session, onSave, onClose 
 
   const save = () => {
     if (!p.firstName.trim()) return toast('Escriu com a mínim el nom.', 'error');
-    if (taken) return toast(`El dorsal ${p.dorsal} ja el té un altre jugador.`, 'error');
+    if (taken) return toast(`El dorsal ${dorsalLabel(p.dorsal)} ja el té un altre jugador.`, 'error');
     // The ID picture replaced in this editor is only deleted once the change is kept.
     if (initial.dniPath && initial.dniPath !== p.dniPath) void deletePrivate([initial.dniPath]);
     onSave({ ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim(), nickname: p.nickname.trim() });
@@ -52,15 +52,14 @@ export function PlayerEditor({ initial, isNew, others, session, onSave, onClose 
           <Field label="Cognoms">
             <input className="input" value={p.lastName} onChange={(e) => patch({ lastName: e.target.value })} placeholder="Puig Serra" autoComplete="off" />
           </Field>
-          <Field label="Dorsal" hint={taken ? 'Aquest dorsal ja està agafat.' : undefined}>
+          <Field label="Dorsal" hint={taken ? 'Aquest dorsal ja està agafat.' : 'Del 0 al 99, o 00.'}>
             <input
               className={cn('input font-display text-lg font-black', taken && '!border-red-400')}
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={1}
-              max={99}
-              value={p.dorsal ?? ''}
-              onChange={(e) => patch({ dorsal: e.target.value === '' ? null : Math.max(1, Math.min(99, Math.round(Number(e.target.value)))) })}
+              maxLength={2}
+              value={dorsalLabel(p.dorsal)}
+              onChange={(e) => patch({ dorsal: parseDorsal(e.target.value) })}
               placeholder="10"
             />
           </Field>

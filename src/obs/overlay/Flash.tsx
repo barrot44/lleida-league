@@ -5,6 +5,7 @@ import { POSITION_LABEL } from '@/config/site';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
+import { dorsalLabel } from '@/lib/utils';
 
 /** How long each one-shot animation stays on screen (ms). */
 export const FLASH_DURATION: Record<ObsFlash['kind'], number> = { goal: 7500, yellow_card: 6000, red_card: 6000, timeout: 6000 };
@@ -68,7 +69,7 @@ export function GoalFlash({ f }: { f: ObsFlash }) {
             </p>
             <p className="mt-2 max-w-[620px] truncate text-[68px] font-black uppercase text-white">{f.player.name}</p>
             <p className="mt-2 text-[26px] font-bold uppercase tracking-[0.18em] text-slate-300">
-              #{f.player.dorsal} · {POSITION_LABEL[f.player.position]} · {f.team.shortName}
+              #{dorsalLabel(f.player.dorsal)} · {POSITION_LABEL[f.player.position]} · {f.team.shortName}
             </p>
           </div>
           <div className="rounded-full p-[6px]" style={{ background: GOLD_GRADIENT, boxShadow: '0 0 40px rgba(251,191,36,.55)' }}>
@@ -138,7 +139,7 @@ export function SideFlash({ f }: { f: ObsFlash }) {
         <p className="mt-2 max-w-[520px] truncate text-[44px] font-black uppercase text-white">{f.player ? f.player.name : f.team.name}</p>
         <p className="mt-1.5 flex items-center gap-2 text-[20px] font-bold uppercase tracking-[0.16em] text-slate-300">
           {f.player && <TeamCrest team={f.team} size={22} />}
-          {f.player ? `#${f.player.dorsal} · ${f.team.name}` : 'Un minut d’aturada'}
+          {f.player ? `#${dorsalLabel(f.player.dorsal)} · ${f.team.name}` : 'Un minut d’aturada'}
         </p>
       </div>
     </motion.div>

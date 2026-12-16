@@ -13,7 +13,7 @@ import { matchdaysOf } from '@/lib/standings';
 import { SectionCard } from '@/components/admin/fields';
 import type { Side, useObsActions } from '@/components/admin/obs/useObsActions';
 import { useUiStore } from '@/store/useUiStore';
-import { cn } from '@/lib/utils';
+import { cn, dorsalLabel } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -326,7 +326,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
                   const on = starters[lineupSide].includes(p.id);
                   return (
                     <button key={p.id} onClick={() => toggleStarter(p.id)} className={cn('rounded-lg border px-2 py-1 text-xs font-bold transition', on ? 'border-amber-400 bg-amber-400/20 text-amber-200' : 'border-white/10 text-slate-400 hover:text-white')}>
-                      {p.dorsal} {p.name.split(' ')[0]} <span className="text-[10px] opacity-60">{POSITION_SHORT[p.position]}</span>
+                      {dorsalLabel(p.dorsal)} {p.name.split(' ')[0]} <span className="text-[10px] opacity-60">{POSITION_SHORT[p.position]}</span>
                     </button>
                   );
                 })}
@@ -379,7 +379,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
           <select className="input !py-2" value={featured?.id ?? ''} onChange={(e) => setPlayerId(e.target.value)} aria-label="Jugador">
             {pickable.map((p) => (
               <option key={p.id} value={p.id}>
-                #{p.dorsal} {p.name} · {teams.find((t) => t.id === p.teamId)?.shortName}
+                #{dorsalLabel(p.dorsal)} {p.name} · {teams.find((t) => t.id === p.teamId)?.shortName}
               </option>
             ))}
           </select>

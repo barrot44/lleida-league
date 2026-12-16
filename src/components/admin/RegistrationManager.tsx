@@ -47,7 +47,7 @@ import {
   type RegStatus,
   type Registration,
 } from '@/lib/registration';
-import { cn, uid } from '@/lib/utils';
+import { cn, dorsalLabel, uid } from '@/lib/utils';
 
 const STATUS_TONE: Record<RegStatus, string> = {
   draft: 'border-white/15 bg-white/5 text-slate-300',
@@ -450,7 +450,7 @@ function Review({ reg, onClose, onChanged }: { reg: Registration; onClose: () =>
                   return (
                     <tr key={p.id} className="border-t border-white/5 align-middle">
                       <td className="px-3 py-2">{p.photoUrl ? <img src={p.photoUrl} alt="" className="h-14 w-[42px] rounded-lg object-cover" /> : <span className="text-xs text-amber-300">Falta</span>}</td>
-                      <td className="digital px-3 py-2 text-xl text-amber-300">{p.dorsal ?? '–'}</td>
+                      <td className="digital px-3 py-2 text-xl text-amber-300">{p.dorsal === null ? '–' : dorsalLabel(p.dorsal)}</td>
                       <td className="px-3 py-2">
                         <span className="flex items-center gap-1.5 font-bold text-white">
                           {fullName(p) || '—'} {p.captain && <Crown size={13} className="text-amber-300" />}

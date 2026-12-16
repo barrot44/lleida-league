@@ -8,6 +8,19 @@ export const uid = (prefix: string) =>
 
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/** Shirt number "00" (a real number in futsal, different from "0") is stored as -1. */
+export const DORSAL_00 = -1;
+
+/** Shirt number as it is printed: 0–99, or "00". */
+export const dorsalLabel = (n: number | null | undefined) => (n == null ? '' : n === DORSAL_00 ? '00' : String(n));
+
+/** What was typed in a shirt-number field: '' → null, '00' → DORSAL_00, '0'–'99' → the number (non-digits are ignored). */
+export const parseDorsal = (raw: string): number | null => {
+  const t = raw.replace(/\D/g, '').slice(0, 2);
+  if (t === '') return null;
+  return t === '00' ? DORSAL_00 : Number(t);
+};
+
 /** Number with Catalan decimals (comma): 4,0 · 1,14 */
 export const decimal = (n: number, digits = 1) => n.toLocaleString('ca-ES', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 

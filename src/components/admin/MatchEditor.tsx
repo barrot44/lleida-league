@@ -7,7 +7,7 @@ import { CATEGORIES } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { celebrate } from '@/lib/confetti';
-import { cn, toISODate, uid } from '@/lib/utils';
+import { cn, dorsalLabel, toISODate, uid } from '@/lib/utils';
 
 const STATUSES: { id: MatchStatus; label: string }[] = [
   { id: 'scheduled', label: 'Pròxim' },
@@ -285,7 +285,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                                   .filter((p) => p.teamId === t.id)
                                   .map((p) => (
                                     <option key={p.id} value={p.id}>
-                                      #{p.dorsal} {p.name}
+                                      #{dorsalLabel(p.dorsal)} {p.name}
                                     </option>
                                   ))}
                               </optgroup>
@@ -297,7 +297,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                           <option value="">Sense assistència</option>
                           {mates.map((p) => (
                             <option key={p.id} value={p.id}>
-                              Assist. #{p.dorsal} {p.name}
+                              Assist. #{dorsalLabel(p.dorsal)} {p.name}
                             </option>
                           ))}
                         </select>
@@ -327,7 +327,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                         .filter((p) => p.teamId === t.id)
                         .map((p) => (
                           <option key={p.id} value={p.id}>
-                            #{p.dorsal} {p.name}
+                            #{dorsalLabel(p.dorsal)} {p.name}
                           </option>
                         ))}
                     </optgroup>

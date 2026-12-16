@@ -7,6 +7,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { QrCode } from '@/components/ui/QrCode';
 import { CandidateMark } from '@/components/vote/CandidateMark';
 import { Board, EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText, listItem, listParent } from '@/obs/overlay/kit';
+import { dorsalLabel } from '@/lib/utils';
 
 type G = Extract<ObsGraphic, { kind: 'poll' }>;
 
@@ -42,7 +43,7 @@ export function PollGraphic({ g, accent }: { g: G; accent: string }) {
             <p className="mt-4 text-[30px] font-bold uppercase tracking-[0.14em] text-slate-300">{g.title}</p>
           ) : (
             <p className="mt-4 flex items-center gap-3 text-[30px] font-bold uppercase tracking-[0.14em] text-slate-300">
-              <TeamCrest team={team} size={46} /> {win.c.teamName} · #{win.c.dorsal}
+              <TeamCrest team={team} size={46} /> {win.c.teamName} · #{dorsalLabel(win.c.dorsal)}
             </p>
           )}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-8 flex items-end gap-6">
@@ -109,7 +110,7 @@ export function PollGraphic({ g, accent }: { g: G; accent: string }) {
                   <span className="block truncate text-[34px] font-black uppercase leading-none text-white">{r.c.name}</span>
                   {!r.c.option && (
                     <span className="mt-1.5 flex items-center gap-2 text-[19px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                      <TeamCrest team={team} size={22} /> {r.c.teamShort} · #{r.c.dorsal} · {POSITION_LABEL[r.c.position]}
+                      <TeamCrest team={team} size={22} /> {r.c.teamShort} · #{dorsalLabel(r.c.dorsal)} · {POSITION_LABEL[r.c.position]}
                     </span>
                   )}
                 </span>

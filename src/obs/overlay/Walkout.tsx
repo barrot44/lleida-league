@@ -6,6 +6,7 @@ import { LeagueCard } from '@/components/cards/LeagueCard';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { EDITION_LABEL, EDITION_STYLE } from '@/lib/cardArt';
 import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
+import { dorsalLabel } from '@/lib/utils';
 
 type G = Extract<ObsGraphic, { kind: 'walkout' }>;
 
@@ -85,10 +86,10 @@ export function Walkout({ g }: { g: G }) {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6, ease: EASE_OUT }}
               >
-                {current.player.dorsal}
+                {dorsalLabel(current.player.dorsal)}
               </motion.span>
               <motion.p initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.25, duration: 0.5, ease: EASE_OUT }} className="relative text-[28px] font-bold uppercase tracking-[0.3em] text-amber-300">
-                #{current.player.dorsal} · {POSITION_LABEL[current.player.position]}
+                #{dorsalLabel(current.player.dorsal)} · {POSITION_LABEL[current.player.position]}
               </motion.p>
               <motion.p initial={{ x: 120, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.35, duration: 0.55, ease: EASE_OUT }} className="relative mt-2 truncate text-[110px] font-black uppercase leading-[0.9]">
                 {current.player.name}
@@ -147,7 +148,7 @@ export function Walkout({ g }: { g: G }) {
           {g.players.slice(0, idx).map(({ player }) => (
             <motion.span key={player.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2">
               <span className="grid h-9 w-9 place-items-center rounded-lg text-[20px] font-black text-slate-950" style={{ background: GOLD_GRADIENT }}>
-                {player.dorsal}
+                {dorsalLabel(player.dorsal)}
               </span>
               <span className="max-w-[180px] truncate text-[22px] font-black uppercase">{player.nickname || player.name.split(' ')[0]}</span>
             </motion.span>

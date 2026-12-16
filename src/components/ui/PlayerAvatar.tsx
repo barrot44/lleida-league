@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { Player, Team } from '@/types';
-import { cn, readableOn } from '@/lib/utils';
+import { cn, dorsalLabel, readableOn } from '@/lib/utils';
 
 interface Props {
   player: Pick<Player, 'name' | 'photoUrl' | 'dorsal'>;
@@ -67,7 +67,7 @@ export function PlayerAvatar({ player, team, size = 48, rounded = true, classNam
           fontSize="19"
           fill={readableOn(primary)}
         >
-          {player.dorsal}
+          {dorsalLabel(player.dorsal)}
         </text>
       )}
     </svg>

@@ -8,7 +8,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
-import { decimal, formatDay } from '@/lib/utils';
+import { decimal, dorsalLabel, formatDay } from '@/lib/utils';
 import type { Player, Team } from '@/types';
 import type { Edition } from '@/lib/cardArt';
 
@@ -100,7 +100,7 @@ export function PlayerModal({ id, open, onClose }: { id: string; open: boolean; 
             )}
             <h2 className="mt-2 text-4xl leading-none sm:text-5xl">{player.name}</h2>
             <p className="mt-2 text-sm uppercase tracking-widest text-slate-400">
-              {POSITION_LABEL[player.position]} · Dorsal {player.dorsal}
+              {POSITION_LABEL[player.position]} · Dorsal {dorsalLabel(player.dorsal)}
               {player.nickname ? ` · “${player.nickname}”` : ''}
             </p>
           </div>

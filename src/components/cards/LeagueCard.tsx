@@ -10,6 +10,7 @@ import { Logo } from '@/components/ui/Logo';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { TiltCard } from '@/components/ui/TiltCard';
+import { dorsalLabel } from '@/lib/utils';
 
 /** Chamfered silhouette with a little notch on top: the Lleida League card shape. */
 const SHAPE = 'polygon(9% 0, 44% 0, 50% 1.7%, 56% 0, 91% 0, 100% 6%, 100% 94%, 91% 100%, 9% 100%, 0 94%, 0 6%)';
@@ -142,7 +143,7 @@ const Front = forwardRef<HTMLDivElement, { player: Player; team?: CardTeam; edit
 
         {/* Ghost dorsal */}
         <span aria-hidden className="absolute right-[0.4em] top-[1.6em] text-[11em] font-black leading-none" style={{ color: 'transparent', WebkitTextStroke: `0.02em ${primary}66` }}>
-          {player.dorsal}
+          {dorsalLabel(player.dorsal)}
         </span>
 
         {/* Portrait with a team-coloured halo */}
@@ -214,7 +215,7 @@ const Front = forwardRef<HTMLDivElement, { player: Player; team?: CardTeam; edit
               <span key={i} className="h-full bg-white" style={{ width: `${b * 0.06}em` }} />
             ))}
           </span>
-          <span className="text-[0.95em] font-black text-white">#{player.dorsal}</span>
+          <span className="text-[0.95em] font-black text-white">#{dorsalLabel(player.dorsal)}</span>
         </div>
       </Shell>
     </div>
@@ -247,7 +248,7 @@ function Back({ player, team, edition }: { player: Player; team?: CardTeam; edit
             <div className="absolute inset-0 grid place-items-center">{team && <TeamCrest team={team} size={0} className="!h-[3.4em] !w-[3em]" />}</div>
           </div>
           <p className="mt-[0.5em] w-full truncate py-[0.08em] text-center text-[1.7em] font-black uppercase leading-[1.15]">{player.name}</p>
-          <p className="mt-[0.3em] text-[0.8em] font-bold uppercase tracking-[0.24em] text-slate-400">Dorsal {player.dorsal}</p>
+          <p className="mt-[0.3em] text-[0.8em] font-bold uppercase tracking-[0.24em] text-slate-400">Dorsal {dorsalLabel(player.dorsal)}</p>
           <dl className="mt-[0.9em] w-full space-y-[0.3em]">
             {rows.map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-[0.6em] border-b border-white/10 pb-[0.15em]">

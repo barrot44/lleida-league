@@ -8,7 +8,7 @@ import { Toggle } from '@/components/admin/obs/Toggle';
 import { PlayerPicker } from '@/components/admin/obs/PlayerPicker';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import type { Side, useObsActions } from '@/components/admin/obs/useObsActions';
-import { cn, uid } from '@/lib/utils';
+import { cn, dorsalLabel, uid } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -105,7 +105,7 @@ export function InterviewControls({ actions }: { actions: Actions }) {
         title={`Qui parla? ${pickTeam?.name ?? ''}`}
         team={pickTeam ? actions.teamMap.get(pickTeam.id) : undefined}
         players={picker ? actions.squadOf(state, picker) : []}
-        onPick={(p) => set({ name: p.nickname || p.name, role: `${POSITION_LABEL[p.position]} · #${p.dorsal}`, team: pickTeam })}
+        onPick={(p) => set({ name: p.nickname || p.name, role: `${POSITION_LABEL[p.position]} · #${dorsalLabel(p.dorsal)}`, team: pickTeam })}
         onClose={() => setPicker(null)}
       />
     </SectionCard>

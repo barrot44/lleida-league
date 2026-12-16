@@ -8,7 +8,7 @@ import { Field, SectionCard } from '@/components/admin/fields';
 import { Toggle } from '@/components/admin/obs/Toggle';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { squadOrder } from '@/obs/state';
-import { cn, toISODate, toTimeString } from '@/lib/utils';
+import { cn, dorsalLabel, toISODate, toTimeString } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -66,14 +66,14 @@ export function LowerThirdControls({ actions }: { actions: Actions }) {
             onChange={(e) => {
               const p = matchPlayers.find((x) => x.id === e.target.value);
               const team = p && (p.teamId === sb.home?.id ? sb.home : sb.away);
-              if (p && team) fill(p.name, `#${p.dorsal} · ${team.name}`, team.id);
+              if (p && team) fill(p.name, `#${dorsalLabel(p.dorsal)} · ${team.name}`, team.id);
             }}
             aria-label="Rètol d’un jugador"
           >
             <option value="">Jugador…</option>
             {matchPlayers.map((p) => (
               <option key={p.id} value={p.id}>
-                #{p.dorsal} {p.name}
+                #{dorsalLabel(p.dorsal)} {p.name}
               </option>
             ))}
           </select>

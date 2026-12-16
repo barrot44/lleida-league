@@ -1,6 +1,7 @@
 import { CATEGORY_BY_ID, SITE } from '@/config/site';
 import type { CategoryId } from '@/types';
 import { ageOf, fullName, season, type RegData } from '@/lib/registration';
+import { dorsalLabel } from '@/lib/utils';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
@@ -21,7 +22,7 @@ export function rightsDocHtml(data: RegData, category: CategoryId): string {
     ...players.map((p) => {
       const age = ageOf(p.birthDate);
       const minor = age !== null && age < 18;
-      return `<tr><td class="c">${p.dorsal ?? ''}</td><td>${esc(fullName(p))}</td><td class="c">${p.birthDate ? p.birthDate.split('-').reverse().join('/') : ''}</td><td></td><td class="${minor ? '' : 'na'}">${minor ? '' : '—'}</td></tr>`;
+      return `<tr><td class="c">${p.dorsal === null ? '' : dorsalLabel(p.dorsal)}</td><td>${esc(fullName(p))}</td><td class="c">${p.birthDate ? p.birthDate.split('-').reverse().join('/') : ''}</td><td></td><td class="${minor ? '' : 'na'}">${minor ? '' : '—'}</td></tr>`;
     }),
     ...data.staff.filter((s) => s.name.trim()).map((s) => `<tr><td class="c">Staff</td><td>${esc(s.name.trim())} <small>(${esc(s.role)})</small></td><td></td><td></td><td class="na">—</td></tr>`),
     ...Array.from({ length: blanks }, () => '<tr><td></td><td></td><td></td><td></td><td></td></tr>'),

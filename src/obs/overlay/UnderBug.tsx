@@ -8,6 +8,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { QrCode } from '@/components/ui/QrCode';
 import { POSITION_LABEL } from '@/config/site';
 import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
+import { dorsalLabel } from '@/lib/utils';
 
 /** Same width as the scoreboard above it, so both read as one block. */
 export const STRIP_W = 834;
@@ -98,7 +99,7 @@ function PlayerStrip({ it }: { it: PlayerItem }) {
       <div className="flex items-center gap-5 px-5 py-4">
         <span className="relative shrink-0 rounded-full p-[4px]" style={{ background: GOLD_GRADIENT }}>
           <PlayerAvatar player={p} team={it.team} size={104} />
-          <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-slate-950 font-display text-[18px] font-black text-amber-300 ring-2 ring-amber-400">{p.dorsal}</span>
+          <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-slate-950 font-display text-[18px] font-black text-amber-300 ring-2 ring-amber-400">{dorsalLabel(p.dorsal)}</span>
         </span>
         <div className="min-w-0 flex-1 leading-none">
           <p className="flex items-center gap-2 text-[16px] font-black uppercase tracking-[0.24em] text-amber-300">

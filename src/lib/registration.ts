@@ -2,7 +2,7 @@ import type { CategoryId } from '@/types';
 import { getSupabase, supabaseEnabled } from '@/lib/supabase';
 import { normalizeCategory } from '@/config/site';
 import { blobToDataUrl, loadImage, shrink, uploadImage } from '@/lib/upload';
-import { uid } from '@/lib/utils';
+import { dorsalLabel, uid } from '@/lib/utils';
 
 /**
  * Team registration by the presidents ("inscripció d'equips").
@@ -148,7 +148,7 @@ export function playerIssues(p: RegPlayer, all: RegPlayer[]): string[] {
   const out: string[] = [];
   if (!p.firstName.trim() || !p.lastName.trim()) out.push('nom i cognoms');
   if (p.dorsal === null) out.push('dorsal');
-  else if (all.some((o) => o.id !== p.id && o.dorsal === p.dorsal)) out.push(`dorsal ${p.dorsal} repetit`);
+  else if (all.some((o) => o.id !== p.id && o.dorsal === p.dorsal)) out.push(`dorsal ${dorsalLabel(p.dorsal)} repetit`);
   if (ageOf(p.birthDate) === null) out.push('data de naixement');
   if (!p.photoUrl) out.push('foto de cara');
   if (!p.dniPath && !p.dniChecked) out.push('foto del DNI');

@@ -59,7 +59,7 @@ import {
 } from '@/lib/registration';
 import { RIGHTS_TEXT, rightsDocHtml } from '@/lib/rightsDoc';
 import { Modal } from '@/components/ui/Modal';
-import { cn } from '@/lib/utils';
+import { cn, dorsalLabel } from '@/lib/utils';
 
 type Phase = { kind: 'loading' } | { kind: 'login'; note?: string } | { kind: 'ready'; session: PresidentSession; reg: Registration };
 
@@ -420,7 +420,7 @@ function RegistrationForm({ session, initial, onSignOut }: { session: PresidentS
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="digital text-2xl leading-none text-amber-300">{p.dorsal ?? '–'}</span>
+                        <span className="digital text-2xl leading-none text-amber-300">{p.dorsal === null ? '–' : dorsalLabel(p.dorsal)}</span>
                         <span className="truncate font-bold text-white">{fullName(p) || 'Sense nom'}</span>
                         {p.captain && <Crown size={14} className="shrink-0 text-amber-300" />}
                       </span>
