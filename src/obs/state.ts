@@ -1,5 +1,5 @@
 import type { CategoryId, LeagueData, Match, Player, Team } from '@/types';
-import type { ObsClock, ObsPeriod, ObsPlayer, ObsPlayerStats, ObsResult, ObsStandingRow, ObsState, ObsSummaryEvent, ObsTeam } from '@/obs/types';
+import { OBS_SIZES, SIZE_MAX, SIZE_MIN, type ObsClock, type ObsPeriod, type ObsPlayer, type ObsPlayerStats, type ObsResult, type ObsSizeId, type ObsStandingRow, type ObsState, type ObsSummaryEvent, type ObsTeam } from '@/obs/types';
 import { CATEGORY_BY_ID, isKeeper, normalizeCategory } from '@/config/site';
 import { DEFAULT_DECK, mergeDeck } from '@/obs/cards';
 import { computeStandings, playerRating, type StandingRow } from '@/lib/standings';
@@ -23,6 +23,15 @@ export const SCREEN_DEFAULTS = {
   halftime: { title: 'Descans', subtitle: 'Tornem amb la segona part' },
   ending: { title: 'Gràcies per veure’ns', subtitle: 'Segueix-nos a les xarxes per no perdre’t res' },
 } as const;
+
+/** Every element at its original size. */
+export const defaultSizes = () => Object.fromEntries(OBS_SIZES.map((x) => [x.id, 1])) as Record<ObsSizeId, number>;
+
+/** A size from anywhere (old copies, a slider), kept between SIZE_MIN and SIZE_MAX in steps of 5 %. */
+export const clampSize = (v: unknown) => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : 1;
+  return Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, n)) * 20) / 20;
+};
 
 export function defaultObsState(): ObsState {
   return {
@@ -69,6 +78,7 @@ export function defaultObsState(): ObsState {
     music: { app: 'Spotify.exe', on: false, volume: 0.7, auto: true },
     notify: { auto: true },
     videos: { library: [], playing: null, volume: 1, halftime: { auto: false, mode: 'ads', ids: [] }, kickoff: { auto: false, id: null } },
+    sizes: defaultSizes(),
   };
 }
 
@@ -120,6 +130,7 @@ export function normalizeObsState(raw: unknown): ObsState {
       halftime: { ...base.videos.halftime, ...r.videos?.halftime, ids: Array.isArray(r.videos?.halftime?.ids) ? r.videos.halftime.ids : [] },
       kickoff: { ...base.videos.kickoff, ...r.videos?.kickoff },
     },
+    sizes: Object.fromEntries(OBS_SIZES.map((x) => [x.id, clampSize(r.sizes?.[x.id])])) as Record<ObsSizeId, number>,
   };
 }
 

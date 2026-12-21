@@ -20,6 +20,7 @@ import { InterviewControls } from '@/components/admin/obs/InterviewControls';
 import { PredictionControls } from '@/components/admin/obs/PredictionControls';
 import { NotifyControls } from '@/components/admin/obs/NotifyControls';
 import { VideoControls } from '@/components/admin/obs/VideoControls';
+import { SizeControls } from '@/components/admin/obs/SizeControls';
 import { useObsActions, useSyncSetting } from '@/components/admin/obs/useObsActions';
 import { cn } from '@/lib/utils';
 
@@ -180,8 +181,9 @@ export function ObsStudio() {
       <ScoreboardControls actions={actions} sync={sync} setSync={setSync} />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="min-w-0 xl:sticky xl:top-24">
+        <div className="min-w-0 space-y-6 xl:sticky xl:top-24">
           <ObsPreview />
+          <SizeControls />
         </div>
         <div className="min-w-0 space-y-6">
           <SituationsControls actions={actions} />

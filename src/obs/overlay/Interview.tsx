@@ -5,14 +5,17 @@ import { Logo } from '@/components/ui/Logo';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { EASE_OUT, GOLD_GRADIENT, alpha } from '@/obs/overlay/kit';
 
-/** Interview at the side of the court: one bar at the bottom centre with who speaks and the question next to the name. */
-export function InterviewLayer({ iv, sponsors, raised }: { iv: ObsInterview; sponsors: ObsSponsorItem[]; raised: boolean }) {
+/**
+ * Interview at the side of the court: one bar at the bottom centre with who speaks and the question next to the name.
+ * `lift`: room taken at the bottom by the ticker (0 when it is off).
+ */
+export function InterviewLayer({ iv, sponsors, lift }: { iv: ObsInterview; sponsors: ObsSponsorItem[]; lift: number }) {
   const color = iv.team?.primaryColor ?? '#FBBF24';
   const showSponsors = iv.sponsors && sponsors.length > 0;
   const question = iv.question.trim();
   return (
     <motion.div className="pointer-events-none absolute inset-0 font-display" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }}>
-      <div className="absolute inset-x-0 flex justify-center" style={{ bottom: (raised ? 96 : 50) + (showSponsors ? 120 : 0) }}>
+      <div className="absolute inset-x-0 flex justify-center" style={{ bottom: (lift > 0 ? lift + 32 : 50) + (showSponsors ? 120 : 0) }}>
         <motion.div layout initial={{ y: 220, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, ease: EASE_OUT, layout: { duration: 0.45, ease: EASE_OUT } }} className="flex max-w-[1760px] items-stretch overflow-hidden rounded-2xl" style={{ boxShadow: '0 24px 60px -14px rgba(0,0,0,.9)' }}>
           <span className="w-[14px] shrink-0" style={{ background: GOLD_GRADIENT, boxShadow: '0 0 30px rgba(251,191,36,.6)' }} />
           <motion.div layout="position" className="flex shrink-0 items-center gap-6 py-5 pl-7 pr-10" style={{ background: `linear-gradient(90deg, ${alpha(color, 0.6)}, rgba(8,11,17,.96) 80%)` }}>
@@ -52,7 +55,7 @@ export function InterviewLayer({ iv, sponsors, raised }: { iv: ObsInterview; spo
           animate={{ y: 0 }}
           transition={{ delay: 0.3, duration: 0.5, ease: EASE_OUT }}
           className="absolute inset-x-0 flex h-[110px] items-center justify-center gap-6 border-t border-amber-400/40"
-          style={{ bottom: raised ? 64 : 0, background: 'rgba(5,7,12,.9)' }}
+          style={{ bottom: lift, background: 'rgba(5,7,12,.9)' }}
         >
           <span className="text-[18px] font-bold uppercase tracking-[0.3em] text-slate-400">Amb el suport de</span>
           {sponsors.slice(0, 7).map((s) => (

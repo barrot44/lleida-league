@@ -238,6 +238,8 @@ export interface ObsState {
   notify: { auto: boolean };
   /** Videos and sponsor ads played full screen by the overlay. */
   videos: ObsVideos;
+  /** Size of each element (1 = original), chosen in the control room. */
+  sizes: Record<ObsSizeId, number>;
 }
 
 /** A video file stored online (Supabase bucket «videos» or any direct link). */
@@ -357,6 +359,25 @@ export const OBS_LAYERS = [
 ] as const;
 
 export type ObsLayerId = (typeof OBS_LAYERS)[number]['id'];
+
+/** Elements of the overlay whose size can be chosen. Each one grows or shrinks from its own corner, so it stays in place. */
+export const OBS_SIZES = [
+  { id: 'marcador', label: 'Marcador', hint: 'Creix des de dalt a l’esquerra' },
+  { id: 'sota', label: 'Sota el marcador', hint: 'Pronòstic, jugador destacat, carta i avisos' },
+  { id: 'marca', label: 'Directe + logo', hint: 'Creix des de dalt a la dreta' },
+  { id: 'patrocinadors', label: 'Patrocinadors', hint: 'Sota el logo, a la dreta' },
+  { id: 'qr', label: 'QR', hint: 'Creix des de baix a la dreta' },
+  { id: 'rotul', label: 'Rètol', hint: 'Creix des de baix a l’esquerra' },
+  { id: 'entrevista', label: 'Entrevista', hint: 'Creix des de baix' },
+  { id: 'barra', label: 'Barra inferior', hint: 'Sempre d’ample a ample' },
+  { id: 'grafics', label: 'Gràfics centrals', hint: 'Creix des del centre' },
+] as const;
+
+export type ObsSizeId = (typeof OBS_SIZES)[number]['id'];
+
+/** 1 = original size. */
+export const SIZE_MIN = 0.5;
+export const SIZE_MAX = 1.6;
 
 export interface ObsInterview {
   visible: boolean;

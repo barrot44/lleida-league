@@ -10,11 +10,12 @@ import { EASE_OUT, GOLD_GRADIENT, PANEL_BG } from '@/obs/overlay/kit';
 
 /** Persistent "furniture" of the broadcast: lower third, ticker, brand bug, sponsors and replay tag. */
 
-export function LowerThird({ lt, raised }: { lt: ObsLowerThird; raised: boolean }) {
+/** `bottom`: distance to the bottom edge (it goes up when the ticker is on). */
+export function LowerThird({ lt, bottom }: { lt: ObsLowerThird; bottom: number }) {
   return (
     <motion.div
       className="absolute left-[96px] flex items-stretch font-display"
-      style={{ bottom: raised ? 120 : 76 }}
+      style={{ bottom }}
       exit={{ opacity: 0, x: -60, transition: { duration: 0.35 } }}
     >
       <motion.span
@@ -116,7 +117,8 @@ export function BrandBug() {
   );
 }
 
-export function SponsorBug({ items, seconds, lowered }: { items: ObsSponsorItem[]; seconds: number; lowered: boolean }) {
+/** `top`: distance to the top edge (it goes down when the brand bug is on). */
+export function SponsorBug({ items, seconds, top }: { items: ObsSponsorItem[]; seconds: number; top: number }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (items.length < 2) return;
@@ -131,7 +133,7 @@ export function SponsorBug({ items, seconds, lowered }: { items: ObsSponsorItem[
       animate={{ x: 0, opacity: 1, transition: { duration: 0.55, ease: EASE_OUT } }}
       exit={{ x: 260, opacity: 0 }}
       className="absolute right-[56px] w-[250px] overflow-hidden rounded-2xl border border-white/10 font-display"
-      style={{ top: lowered ? 116 : 44, background: PANEL_BG, boxShadow: '0 16px 40px -12px rgba(0,0,0,.8)' }}
+      style={{ top, background: PANEL_BG, boxShadow: '0 16px 40px -12px rgba(0,0,0,.8)' }}
     >
       <p className="px-4 pt-2.5 text-center text-[13px] font-bold uppercase tracking-[0.28em] text-slate-400">Amb el suport de</p>
       <div className="relative m-3 mt-2 h-[86px] overflow-hidden rounded-xl bg-white">
@@ -199,14 +201,14 @@ export function ReplayTag({ info }: { info?: ReplayInfo | null }) {
 }
 
 /** Corner QR to the website (or the vote page). */
-export function QrCorner({ url, label, raised }: { url: string; label: string; raised: boolean }) {
+export function QrCorner({ url, label, bottom }: { url: string; label: string; bottom: number }) {
   return (
     <motion.div
       initial={{ x: 320, opacity: 0 }}
       animate={{ x: 0, opacity: 1, transition: { duration: 0.55, ease: EASE_OUT } }}
       exit={{ x: 320, opacity: 0 }}
       className="absolute right-[56px] flex items-center gap-4 rounded-3xl border border-amber-400/40 p-3 pr-6 font-display"
-      style={{ bottom: raised ? 92 : 48, background: PANEL_BG, boxShadow: '0 20px 50px -12px rgba(0,0,0,.85), 0 0 40px -16px rgba(251,191,36,.6)' }}
+      style={{ bottom, background: PANEL_BG, boxShadow: '0 20px 50px -12px rgba(0,0,0,.85), 0 0 40px -16px rgba(251,191,36,.6)' }}
     >
       <div className="rounded-2xl bg-white p-1.5">
         <QrCode value={url} size={150} border={1} />

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ObsLayerId, ObsState } from '@/obs/types';
 import type { ExecFx } from '@/obs/executor';
@@ -19,6 +20,33 @@ import { totalSeconds } from '@/lib/videos';
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
+
+/**
+ * Draws one element of the overlay at the size chosen in the control room.
+ * `at`: the point (stage px) that stays fixed, usually the corner the element hangs from, so it grows or shrinks without moving.
+ * `fill`: full-width bars; the layer becomes a smaller (or larger) stage that is scaled back to cover the screen, so the bar still goes from side to side.
+ */
+function Sized({ k, at, fill, children }: { k: number; at?: [number, number]; fill?: boolean; children: ReactNode }) {
+  if (k === 1) return <div className="pointer-events-none absolute inset-0">{children}</div>;
+  if (fill)
+    return (
+      <div className="pointer-events-none absolute left-0 top-0" style={{ width: STAGE_W / k, height: STAGE_H / k, transform: `scale(${k})`, transformOrigin: '0 0' }}>
+        {children}
+      </div>
+    );
+  const [x, y] = at ?? [STAGE_W / 2, STAGE_H / 2];
+  return (
+    <div className="pointer-events-none absolute inset-0" style={{ transform: `scale(${k})`, transformOrigin: `${x}px ${y}px` }}>
+      {children}
+    </div>
+  );
+}
+
+/** Heights of the elements others make room for, at size 1 (the scoreboard includes the fouls row and the gap under it). */
+const SCORE_H = 118;
+const BRAND_H = 72;
+const TICKER_H = 64;
+const SIDE = 56;
 
 interface Props {
   state: ObsState;
@@ -67,39 +95,67 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
   // A few seconds of margin: each overlay starts it on its own clock (see VideoLayer) and fades itself out.
   const showVideo = on('videos') && !!playing && playing.items.length > 0 && now < playing.at + totalSeconds(playing.items) * 1000 + 6000;
 
+  // Sizes chosen in the control room, and where the neighbours of a resized element move to so nothing overlaps.
+  const k = state.sizes;
+  const tickerH = showTicker ? TICKER_H * k.barra : 0;
+  const underTop = showScore ? 24 + SCORE_H * k.marcador : 44;
+  const mainTop = showScore ? 24 + (SCORE_H + 8) * k.marcador : 60;
+  const mainBottom = showTicker ? tickerH + 32 : 50;
+  const sponsorTop = showBrand ? 44 + BRAND_H * k.marca : 44;
+  const lowerBottom = showTicker ? tickerH + 56 : 76;
+  const qrBottom = showTicker ? tickerH + 28 : 48;
+
   return (
     <div
       data-artwork="true"
       className="relative overflow-hidden"
       style={{ width: STAGE_W, height: STAGE_H, transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: 'top left' }}
     >
-      <AnimatePresence>{showScore && <Scorebug key="score" sb={sb} now={now} />}</AnimatePresence>
-      <AnimatePresence>{showBrand && <BrandBug key="brand" />}</AnimatePresence>
-      <AnimatePresence>{showSponsors && <SponsorBug key="sponsors" items={state.sponsors.items} seconds={state.sponsors.seconds} lowered={showBrand} />}</AnimatePresence>
+      <Sized k={k.marcador} at={[SIDE, 24]}>
+        <AnimatePresence>{showScore && <Scorebug key="score" sb={sb} now={now} />}</AnimatePresence>
+      </Sized>
+      <Sized k={k.marca} at={[STAGE_W - SIDE, 44]}>
+        <AnimatePresence>{showBrand && <BrandBug key="brand" />}</AnimatePresence>
+      </Sized>
+      <Sized k={k.patrocinadors} at={[STAGE_W - SIDE, sponsorTop]}>
+        <AnimatePresence>{showSponsors && <SponsorBug key="sponsors" items={state.sponsors.items} seconds={state.sponsors.seconds} top={sponsorTop} />}</AnimatePresence>
+      </Sized>
       <AnimatePresence>{showReplay && <ReplayTag key="replay" info={fx?.replay} />}</AnimatePresence>
 
       <AnimatePresence mode="wait">
         {showMain && main.graphic?.kind === 'preview' && main.graphic.style === 'epic' ? (
           <VersusEpic key={main.id} g={main.graphic} accent={state.accent} />
         ) : showMain && main.graphic && (
-          <motion.div key={main.id} {...boardMotion} className="absolute inset-x-[60px]" style={{ top: showScore ? 150 : 60, bottom: showTicker ? 96 : 50 }}>
-            <FitInside className="h-full w-full">
-              <MainGraphic graphic={main.graphic} accent={state.accent} />
-            </FitInside>
+          <motion.div key={main.id} {...boardMotion} className="absolute inset-x-[60px]" style={{ top: mainTop, bottom: mainBottom }}>
+            <div className="h-full w-full" style={k.grafics === 1 ? undefined : { transform: `scale(${k.grafics})` }}>
+              <FitInside className="h-full w-full">
+                <MainGraphic graphic={main.graphic} accent={state.accent} />
+              </FitInside>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{showLower && <LowerThird key={lt.id} lt={lt} raised={showTicker} />}</AnimatePresence>
-      <AnimatePresence>{showInterview && <InterviewLayer key={iv.id} iv={iv} sponsors={state.sponsors.items} raised={showTicker} />}</AnimatePresence>
-      <AnimatePresence>{showQr && <QrCorner key={`qr-${state.qr.url}`} url={state.qr.url} label={state.qr.label} raised={showTicker} />}</AnimatePresence>
-      <AnimatePresence>{showTicker && <TickerBar key="ticker" ticker={state.ticker} />}</AnimatePresence>
+      <Sized k={k.rotul} at={[96, STAGE_H - lowerBottom]}>
+        <AnimatePresence>{showLower && <LowerThird key={lt.id} lt={lt} bottom={lowerBottom} />}</AnimatePresence>
+      </Sized>
+      <Sized k={k.entrevista} fill>
+        <AnimatePresence>{showInterview && <InterviewLayer key={iv.id} iv={iv} sponsors={state.sponsors.items} lift={tickerH / k.entrevista} />}</AnimatePresence>
+      </Sized>
+      <Sized k={k.qr} at={[STAGE_W - SIDE, STAGE_H - qrBottom]}>
+        <AnimatePresence>{showQr && <QrCorner key={`qr-${state.qr.url}`} url={state.qr.url} label={state.qr.label} bottom={qrBottom} />}</AnimatePresence>
+      </Sized>
+      <Sized k={k.barra} fill>
+        <AnimatePresence>{showTicker && <TickerBar key="ticker" ticker={state.ticker} />}</AnimatePresence>
+      </Sized>
       {/* Under the scoreboard, stacked: prediction / featured player, card in force, card or time-out notice. */}
-      <div className="absolute left-[56px] flex flex-col items-start gap-3" style={{ top: showScore ? 142 : 44 }}>
-        <AnimatePresence mode="popLayout">{showStrip && strip.item && <UnderBug key={strip.id} item={strip.item} />}</AnimatePresence>
-        <AnimatePresence mode="popLayout">{showActiveCard && activeDef && cards.active && <ActiveCardBug key={cards.active.id} active={cards.active} card={activeDef} clock={sb.clock} now={now} />}</AnimatePresence>
-        <AnimatePresence mode="popLayout">{flash && flash.kind !== 'goal' && <SideFlash key={flash.id} f={flash} />}</AnimatePresence>
-      </div>
+      <Sized k={k.sota} at={[SIDE, underTop]}>
+        <div className="absolute flex flex-col items-start gap-3" style={{ left: SIDE, top: underTop }}>
+          <AnimatePresence mode="popLayout">{showStrip && strip.item && <UnderBug key={strip.id} item={strip.item} />}</AnimatePresence>
+          <AnimatePresence mode="popLayout">{showActiveCard && activeDef && cards.active && <ActiveCardBug key={cards.active.id} active={cards.active} card={activeDef} clock={sb.clock} now={now} />}</AnimatePresence>
+          <AnimatePresence mode="popLayout">{flash && flash.kind !== 'goal' && <SideFlash key={flash.id} f={flash} />}</AnimatePresence>
+        </div>
+      </Sized>
       <AnimatePresence>{showRequest && cards.request && <CardRequestAlert key={cards.request.id} team={cards.request.team} />}</AnimatePresence>
       <AnimatePresence>{flash?.kind === 'goal' && <GoalFlash key={flash.id} f={flash} />}</AnimatePresence>
       <AnimatePresence>{showReveal && drawDef && cards.draw && <CardReveal key={cards.draw.id} card={drawDef} team={cards.draw.team} />}</AnimatePresence>
