@@ -5,17 +5,31 @@ import { hrefFor } from '@/hooks/useHashRoute';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { cn } from '@/lib/utils';
 
-/** Red "EN DIRECTE" pill in the header while a match is being streamed. */
+/**
+ * Red "DIRECTE" pill in the header while a match is being streamed: always one line, as tall as the Admin button,
+ * with the score in its own box. The word «Directe» only shows where the header has room for it.
+ */
 export function LiveHeaderBadge({ active }: { active: boolean }) {
   const s = useLiveState(20_000);
   if (!isLive(s)) return null;
   const sb = s.scoreboard;
   return (
-    <a href={hrefFor('live')} className={cn('flex shrink-0 items-center gap-2 rounded-xl bg-red-600 px-3 py-2 font-display text-sm font-black uppercase tracking-wide text-white shadow-red transition hover:bg-red-500', active && 'ring-2 ring-white/50')}>
-      <span className="h-2 w-2 animate-pulse-live rounded-full bg-white" />
-      <span className="hidden sm:inline">Directe</span>
-      <span className="digital">
-        {sb.home?.shortName} {sb.homeScore}-{sb.awayScore} {sb.away?.shortName}
+    <a
+      href={hrefFor('live')}
+      aria-label={`Partit en directe: ${sb.home?.name ?? ''} ${sb.homeScore}-${sb.awayScore} ${sb.away?.name ?? ''}`}
+      className={cn(
+        'flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-red-600 pl-3 pr-1.5 font-display text-sm font-black uppercase leading-none tracking-wide text-white shadow-red transition hover:bg-red-500',
+        active && 'ring-2 ring-white/50',
+      )}
+    >
+      <span className="h-2 w-2 shrink-0 animate-pulse-live rounded-full bg-white" />
+      <span className="hidden sm:inline lg:hidden xl:inline">Directe</span>
+      <span className="flex h-7 items-center gap-1.5 rounded-lg bg-black/25 px-2">
+        <span>{sb.home?.shortName}</span>
+        <span className="digital text-[15px] text-amber-200">
+          {sb.homeScore}-{sb.awayScore}
+        </span>
+        <span>{sb.away?.shortName}</span>
       </span>
     </a>
   );

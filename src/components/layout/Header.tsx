@@ -6,11 +6,14 @@ import { useUiStore } from '@/store/useUiStore';
 import { Logo } from '@/components/ui/Logo';
 import { Ticker } from '@/components/layout/Ticker';
 import { LiveHeaderBadge } from '@/components/live/LiveBadges';
+import { isLive, useLiveState } from '@/lib/live';
 import { cn } from '@/lib/utils';
 
 export function Header({ route }: { route: RouteId }) {
   const adminUnlocked = useUiStore((s) => s.adminUnlocked);
   const AdminIcon = adminUnlocked ? Unlock : ADMIN_NAV.icon;
+  // While a match is live the header makes room for the red pill: no tagline, and on phones only the crest.
+  const live = isLive(useLiveState(20_000));
 
   return (
     <div className="sticky top-0 z-50">
@@ -20,8 +23,8 @@ export function Header({ route }: { route: RouteId }) {
           <a href={hrefFor('home')} className="group flex shrink-0 items-center gap-3" aria-label="Lleida League — inici">
             <Logo size={44} className="transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110" />
             <span className="leading-none">
-              <span className="neon-gold block font-display text-2xl font-black uppercase tracking-tight">Lleida League</span>
-              <span className="mt-1 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 sm:block lg:hidden xl:block">{SITE.tagline}</span>
+              <span className={cn('neon-gold block font-display text-2xl font-black uppercase tracking-tight', live && 'hidden sm:block')}>Lleida League</span>
+              {!live && <span className="mt-1 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 sm:block lg:hidden xl:block">{SITE.tagline}</span>}
             </span>
           </a>
 
@@ -46,7 +49,7 @@ export function Header({ route }: { route: RouteId }) {
             })}
           </nav>
 
-          <span className="ml-auto lg:ml-2">
+          <span className="ml-auto shrink-0 lg:ml-2">
             <LiveHeaderBadge active={route === 'live'} />
           </span>
           <a
