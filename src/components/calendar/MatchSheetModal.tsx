@@ -189,7 +189,6 @@ export function MatchSheetModal({ id, open, onClose }: { id: string; open: boole
                     <EventIcon type={e.type} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-white">{eventLabel(e)}</p>
-                      {e.assistPlayerName && <p className="truncate text-xs text-slate-400">Assist. {e.assistPlayerName}</p>}
                     </div>
                   </div>
                 );

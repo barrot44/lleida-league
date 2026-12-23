@@ -80,10 +80,10 @@ export function PlayerCard({ player, team, size = 260, ribbon, tilt = true, onCl
           <div className="mb-[0.8em] h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
           <dl className="grid grid-cols-5 text-center">
             {[
-              ['GOL', s.goals],
-              ['ASS', s.assists],
-              ['MVP', s.mvpAwards],
               ['PJ', s.matchesPlayed],
+              ['PG', s.won],
+              ['GOL', s.goals],
+              ['MVP', s.mvpAwards],
               ['TG', s.yellowCards],
             ].map(([label, value]) => (
               <div key={label}>

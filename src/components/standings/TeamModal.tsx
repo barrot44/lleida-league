@@ -140,7 +140,7 @@ export function TeamModal({ id, open, onClose }: { id: string; open: boolean; on
                         <strong className="text-white">{p.stats.goals}</strong> G
                       </p>
                       <p>
-                        <strong className="text-white">{p.stats.assists}</strong> A
+                        <strong className="text-white">{p.stats.mvpAwards}</strong> MVP
                       </p>
                     </div>
                   </button>

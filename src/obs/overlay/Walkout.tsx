@@ -102,10 +102,10 @@ export function Walkout({ g }: { g: G }) {
               <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.7, duration: 0.45 }} className="relative mt-8 flex gap-4">
                 {(
                   [
-                    ['Gols', current.player.stats.goals],
-                    ['Assist.', current.player.stats.assists],
-                    ['MVPs', current.player.stats.mvpAwards],
                     ['Partits', current.player.stats.matchesPlayed],
+                    ['Victòries', current.player.stats.won ?? 0],
+                    ['Gols', current.player.stats.goals],
+                    ['MVPs', current.player.stats.mvpAwards],
                   ] as const
                 ).map(([k, v]) => (
                   <div key={k} className="min-w-[140px] rounded-2xl border border-white/10 bg-white/[0.05] px-5 py-3 text-center">

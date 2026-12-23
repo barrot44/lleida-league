@@ -93,7 +93,7 @@ export function QuintetView({ category }: { category: CategoryId }) {
           {slots.length === 0 && <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-slate-300">Aquesta jornada encara no té prou dades.</p>}
         </div>
 
-        <p className="mt-4 text-center text-xs text-slate-500">Punts: gol ×3, assistència ×1,5, MVP ×4, porteria a zero ×3, targetes restant.</p>
+        <p className="mt-4 text-center text-xs text-slate-500">Punts: gol ×3, MVP ×4, porteria a zero ×3, targetes restant.</p>
         <div className="mt-4 flex justify-center">
           <button className="btn-ghost" onClick={() => setSharing(true)} disabled={slots.length === 0}>
             <Share2 size={16} /> Imatge per a xarxes

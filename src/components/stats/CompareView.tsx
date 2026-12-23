@@ -77,9 +77,11 @@ function PlayerCompare({ players, teams }: { players: Player[]; teams: Map<strin
   const rows: Row[] = [
     { label: 'Valoració', a: playerRating(a), b: playerRating(b) },
     { label: 'Gols', a: a.stats.goals, b: b.stats.goals },
-    { label: 'Assistències', a: a.stats.assists, b: b.stats.assists },
     { label: 'MVPs', a: a.stats.mvpAwards, b: b.stats.mvpAwards },
-    { label: 'Partits', a: a.stats.matchesPlayed, b: b.stats.matchesPlayed },
+    { label: 'Partits jugats', a: a.stats.matchesPlayed, b: b.stats.matchesPlayed },
+    { label: 'Guanyats', a: a.stats.won, b: b.stats.won },
+    { label: 'Empatats', a: a.stats.drawn, b: b.stats.drawn },
+    { label: 'Perduts', a: a.stats.lost, b: b.stats.lost, low: true },
     { label: 'Gols per partit', a: per(a.stats.goals, a.stats.matchesPlayed), b: per(b.stats.goals, b.stats.matchesPlayed), fmt: (n) => decimal(n, 2) },
     { label: 'Targetes grogues', a: a.stats.yellowCards, b: b.stats.yellowCards, low: true },
     { label: 'Targetes vermelles', a: a.stats.redCards, b: b.stats.redCards, low: true },

@@ -197,11 +197,16 @@ export const useLeagueStore = create<LeagueStore>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => pickData(s),
-      // v1 stored the old demo league (start from the new seed); v2 still had the single Junior League.
-      migrate: (persisted, version) => (version < 2 || !persisted ? ({} as LeagueData) : migrateJunior(persisted as LeagueData)),
+      // v1 stored the old demo league (start from the new seed); v2 still had the single Junior League;
+      // v3 player stats still had assists and no won/drawn/lost (recomputed from the matches).
+      migrate: (persisted, version) => {
+        if (version < 2 || !persisted) return {} as LeagueData;
+        const d = migrateJunior(persisted as LeagueData);
+        return { ...d, players: recomputePlayerStats(Array.isArray(d.players) ? d.players : [], Array.isArray(d.matches) ? d.matches : []) };
+      },
     },
   ),
 );

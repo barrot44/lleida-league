@@ -181,7 +181,6 @@ export default function LivePage() {
                       {t && <TeamCrest team={t} size={20} />}
                       <span className="font-bold text-white">{e.playerName}</span>
                       {e.type === 'own_goal' && <span className="text-xs text-slate-400">(en pròpia)</span>}
-                      {e.assistPlayerName && <span className="text-xs text-slate-400">· assist. {e.assistPlayerName}</span>}
                     </li>
                   );
                 })}

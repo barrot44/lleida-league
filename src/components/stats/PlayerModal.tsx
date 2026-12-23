@@ -11,6 +11,12 @@ import { useLeagueView } from '@/hooks/useLeagueView';
 import { decimal, dorsalLabel, formatDay } from '@/lib/utils';
 import type { Player, Team } from '@/types';
 import type { Edition } from '@/lib/cardArt';
+import { teamResults } from '@/lib/standings';
+
+/** Result of the team in a match: Victòria, Empat, Derrota. */
+const RESULT_LABEL = { W: 'V', D: 'E', L: 'D' } as const;
+const RESULT_TITLE = { W: 'Victòria', D: 'Empat', L: 'Derrota' } as const;
+const RESULT_COLOR = { W: '#10B981', D: '#64748B', L: '#EF4444' } as const;
 
 /** Renders a large copy of the card off-screen and saves it as a PNG. */
 function CardDownload({ player, team, edition }: { player: Player; team?: Team; edition: Edition }) {
@@ -61,17 +67,15 @@ export function PlayerModal({ id, open, onClose }: { id: string; open: boolean; 
 
   const info = useMemo(() => {
     if (!player) return null;
-    const ranking = [...view.catPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists || b.stats.mvpAwards - a.stats.mvpAwards || a.name.localeCompare(b.name, 'es'));
+    const ranking = [...view.catPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.mvpAwards - a.stats.mvpAwards || a.name.localeCompare(b.name, 'es'));
     const rank = ranking.findIndex((p) => p.id === player.id) + 1;
-    const appearances = view.catMatches
-      .filter((m) => m.status === 'finished' && (m.mvpPlayerId === player.id || m.events.some((e) => e.playerId === player.id || e.assistPlayerId === player.id)))
+    // Last matches of the player's team, with what the player did in each.
+    const appearances = teamResults(player.teamId, view.catMatches)
+      .slice(-5)
       .reverse()
-      .slice(0, 5)
-      .map((m) => {
-        const goals = m.events.filter((e) => e.type === 'goal' && e.playerId === player.id).length;
-        const assists = m.events.filter((e) => e.assistPlayerId === player.id).length;
-        const cards = m.events.filter((e) => (e.type === 'yellow_card' || e.type === 'red_card') && e.playerId === player.id).length;
-        return { match: m, goals, assists, cards, mvp: m.mvpPlayerId === player.id };
+      .map(({ match: m, result }) => {
+        const mine = (t: string) => m.events.filter((e) => e.type === t && e.playerId === player.id).length;
+        return { match: m, result, goals: mine('goal'), yellows: mine('yellow_card'), reds: mine('red_card'), mvp: m.mvpPlayerId === player.id };
       });
     return { rank, appearances };
   }, [player, view]);
@@ -105,12 +109,14 @@ export function PlayerModal({ id, open, onClose }: { id: string; open: boolean; 
             </p>
           </div>
 
-          <dl className="grid grid-cols-3 gap-2">
+          <dl className="grid grid-cols-4 gap-2">
             {[
+              ['Jugats', s.matchesPlayed],
+              ['Guanyats', s.won],
+              ['Empatats', s.drawn],
+              ['Perduts', s.lost],
               ['Gols', s.goals],
-              ['Assistències', s.assists],
               ['MVPs', s.mvpAwards],
-              ['Partits', s.matchesPlayed],
               ['Grogues', s.yellowCards],
               ['Vermelles', s.redCards],
             ].map(([k, v]) => (
@@ -126,24 +132,27 @@ export function PlayerModal({ id, open, onClose }: { id: string; open: boolean; 
           </p>
 
           <div>
-            <h3 className="mb-3 text-lg">Darreres actuacions</h3>
+            <h3 className="mb-3 text-lg">Darrers partits</h3>
             {info.appearances.length === 0 ? (
-              <p className="text-sm text-slate-400">Encara no hi ha accions registrades.</p>
+              <p className="text-sm text-slate-400">Encara no ha jugat cap partit.</p>
             ) : (
               <ul className="space-y-2">
-                {info.appearances.map(({ match, goals, assists, cards, mvp }) => (
+                {info.appearances.map(({ match, result, goals, yellows, reds, mvp }) => (
                   <li key={match.id}>
                     <button
                       onClick={() => openModal({ kind: 'match', id: match.id })}
                       className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-left text-sm transition hover:border-amber-400/40"
                     >
-                      <span className="truncate text-slate-300">
+                      <span className="flex min-w-0 items-center gap-2 truncate text-slate-300">
+                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] font-black text-white" style={{ background: RESULT_COLOR[result] }} title={RESULT_TITLE[result]}>
+                          {RESULT_LABEL[result]}
+                        </span>
                         J{match.matchday} · {view.teamMap.get(match.homeTeamId)?.shortName} {match.homeScore}-{match.awayScore} {view.teamMap.get(match.awayTeamId)?.shortName}
                       </span>
                       <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
                         {goals > 0 && <span className="text-white">⚽ {goals}</span>}
-                        {assists > 0 && <span className="text-cyan-300">A {assists}</span>}
-                        {cards > 0 && <span className="text-yellow-300">🟨</span>}
+                        {yellows > 0 && <span>{'🟨'.repeat(yellows)}</span>}
+                        {reds > 0 && <span>🟥</span>}
                         {mvp && <span className="font-black text-amber-300">MVP</span>}
                         <span className="hidden sm:inline">{formatDay(match.date)}</span>
                       </span>

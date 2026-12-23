@@ -16,12 +16,11 @@ import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
 import { cn } from '@/lib/utils';
 
-type Metric = 'goals' | 'mvpAwards' | 'assists';
+type Metric = 'goals' | 'mvpAwards';
 
 const METRICS: { id: Metric; label: string; unit: string }[] = [
   { id: 'goals', label: 'Golejadors', unit: 'gols' },
   { id: 'mvpAwards', label: 'MVPs', unit: 'MVPs' },
-  { id: 'assists', label: 'Assistents', unit: 'assist.' },
 ];
 
 const PAGE = 15;
@@ -37,12 +36,12 @@ function RankingsView() {
   const [limit, setLimit] = useState(PAGE);
 
   const ranked = useMemo(() => {
-    const secondary: Metric[] = ['goals', 'assists', 'mvpAwards'].filter((m) => m !== metric) as Metric[];
+    const other: Metric = metric === 'goals' ? 'mvpAwards' : 'goals';
     return [...view.catPlayers].sort(
       (a, b) =>
         b.stats[metric] - a.stats[metric] ||
-        b.stats[secondary[0]] - a.stats[secondary[0]] ||
-        b.stats[secondary[1]] - a.stats[secondary[1]] ||
+        b.stats[other] - a.stats[other] ||
+        b.stats.won - a.stats.won ||
         a.name.localeCompare(b.name, 'es'),
     );
   }, [view.catPlayers, metric]);
@@ -136,9 +135,9 @@ function RankingsView() {
                 <th className={cn(th, 'w-12 pl-4')}>#</th>
                 <th className={cn(th, 'text-left')}>Jugador</th>
                 <th className={cn(th, 'hidden sm:table-cell')}>Pos</th>
-                <th className={cn(th, 'hidden md:table-cell')}>PJ</th>
+                <th className={cn(th, 'hidden md:table-cell')} title="Partits jugats">PJ</th>
+                <th className={cn(th, 'hidden md:table-cell')} title="Guanyats · Empatats · Perduts">V · E · D</th>
                 <th className={cn(th, highlight('goals'))}>Gols</th>
-                <th className={cn(th, highlight('assists'))}>Assist</th>
                 <th className={cn(th, highlight('mvpAwards'))}>MVP</th>
                 <th className={cn(th, 'hidden pr-4 md:table-cell')}>🟨 / 🟥</th>
               </tr>
@@ -172,8 +171,10 @@ function RankingsView() {
                       <PositionTag position={p.position} />
                     </td>
                     <td className="hidden px-2 text-center text-slate-300 md:table-cell">{p.stats.matchesPlayed}</td>
+                    <td className="hidden whitespace-nowrap px-2 text-center text-slate-300 md:table-cell">
+                      <span className="text-emerald-300">{p.stats.won}</span> · {p.stats.drawn} · <span className="text-red-300">{p.stats.lost}</span>
+                    </td>
                     {cell(p, 'goals')}
-                    {cell(p, 'assists')}
                     {cell(p, 'mvpAwards')}
                     <td className="hidden px-2 pr-4 text-center text-slate-300 md:table-cell">
                       {p.stats.yellowCards} / {p.stats.redCards}
@@ -217,7 +218,7 @@ export default function StatsPage() {
       <PageHeader
         eyebrow={cat.label}
         title="Golejadors i MVPs"
-        description="Pitxitxi, assistents i MVPs, més rècords de la lliga, el quintet ideal de cada jornada i un comparador. Tot s’actualitza sol amb els partits finalitzats."
+        description="Pitxitxi i MVPs, més rècords de la lliga, el quintet ideal de cada jornada i un comparador. Tot s’actualitza sol amb els partits finalitzats."
         actions={<BarChart3 aria-hidden className="hidden text-amber-400/40 sm:block" size={56} />}
       />
       <div role="tablist" aria-label="Estadístiques" className="hide-scrollbar glass mb-8 flex gap-1 overflow-x-auto rounded-2xl p-1 sm:inline-flex">

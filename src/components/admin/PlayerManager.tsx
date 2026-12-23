@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Download, Loader2, Pencil, Plus, Save, Trash2, Undo2, Wand2 } from 'lucide-react';
 import type { Player, PlayerStats, Position } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -11,14 +11,67 @@ import { emptyStats } from '@/lib/standings';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { dorsalLabel, parseDorsal, uid } from '@/lib/utils';
+import { cutoutAndUpload, downloadPhoto, type CutoutProgress } from '@/lib/cutout';
+
+const progressText = (p: CutoutProgress | null) => (!p ? '' : p.stage === 'model' ? `Preparant el retallador… ${p.percent}%` : 'Traient el fons…');
+
+/** Remove the background / bring the original back / save the photo on this device. */
+function PhotoTools({ player, onChange }: { player: Player; onChange: (x: Partial<Player>) => void }) {
+  const toast = useUiStore((s) => s.toast);
+  const [progress, setProgress] = useState<CutoutProgress | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!player.photoUrl) return null;
+
+  const cut = async () => {
+    setBusy(true);
+    setProgress(null);
+    try {
+      const url = await cutoutAndUpload(player.photoUrl, setProgress);
+      onChange({ photoUrl: url, photoOriginalUrl: player.photoOriginalUrl ?? player.photoUrl });
+      toast('Fons tret. Desa el jugador per guardar-ho.', 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No s’ha pogut treure el fons.', 'error');
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  };
+  const download = async () => {
+    try {
+      await downloadPhoto(player.photoUrl, player.name || 'jugador');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No s’ha pogut descarregar la foto.', 'error');
+    }
+  };
+
+  return (
+    <div className="flex w-[170px] flex-col gap-1.5">
+      {!player.photoOriginalUrl && (
+        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void cut()}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />} {busy ? progressText(progress) || 'Un moment…' : 'Treu el fons'}
+        </button>
+      )}
+      {player.photoOriginalUrl && (
+        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => onChange({ photoUrl: player.photoOriginalUrl as string, photoOriginalUrl: undefined })}>
+          <Undo2 size={14} /> Foto original
+        </button>
+      )}
+      <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void download()}>
+        <Download size={14} /> Descarrega
+      </button>
+    </div>
+  );
+}
 
 const STAT_FIELDS: { key: keyof PlayerStats; label: string }[] = [
+  { key: 'matchesPlayed', label: 'Jugats' },
+  { key: 'won', label: 'Guanyats' },
+  { key: 'drawn', label: 'Empatats' },
+  { key: 'lost', label: 'Perduts' },
   { key: 'goals', label: 'Gols' },
-  { key: 'assists', label: 'Assistències' },
+  { key: 'mvpAwards', label: 'MVPs' },
   { key: 'yellowCards', label: 'Grogues' },
   { key: 'redCards', label: 'Vermelles' },
-  { key: 'mvpAwards', label: 'MVPs' },
-  { key: 'matchesPlayed', label: 'Partits' },
 ];
 
 function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boolean; onClose: () => void }) {
@@ -48,6 +101,7 @@ function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boo
           <div className="flex flex-col items-center gap-2">
             <PlayerAvatar player={p} team={team} size={110} />
             <p className="text-xs text-slate-500">Previsualització</p>
+            <PhotoTools player={p} onChange={patch} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nom" className="sm:col-span-2">
@@ -83,7 +137,7 @@ function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boo
                 ))}
               </select>
             </Field>
-            <ImageInput label="Foto (opcional)" className="sm:col-span-2" kind="avatar" folder="jugadors" value={p.photoUrl} onChange={(photoUrl) => patch({ photoUrl })} hint="Buit = avatar generat amb els colors de l’equip." />
+            <ImageInput label="Foto (opcional)" className="sm:col-span-2" kind="avatar" folder="jugadors" value={p.photoUrl} onChange={(photoUrl) => patch({ photoUrl, photoOriginalUrl: undefined })} hint="Buit = avatar generat amb els colors de l’equip. Amb «Treu el fons» queda retallada sobre els colors de l’equip." />
           </div>
         </div>
 
@@ -92,7 +146,7 @@ function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boo
           <p className="mb-4 text-xs text-slate-500">
             Els partits finalitzats sumen automàticament. Si modifiques un total aquí, la diferència es guarda com a ajust manual i es manté en recalcular.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {STAT_FIELDS.map(({ key, label }) => (
               <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2">
                 <span className="text-sm font-semibold text-slate-300">{label}</span>
@@ -131,6 +185,33 @@ export function PlayerManager() {
   const [editing, setEditing] = useState<{ player: Player; isNew: boolean } | null>(null);
   const [removing, setRemoving] = useState<Player | null>(null);
 
+  // Whole team at once: every photo that still has its background. The original is kept to undo it.
+  const upsertPlayer = useLeagueStore((s) => s.upsertPlayer);
+  const pending = list.filter((p) => p.photoUrl && !p.photoOriginalUrl);
+  const [askBulk, setAskBulk] = useState(false);
+  const [bulk, setBulk] = useState<{ done: number; total: number; progress: CutoutProgress | null } | null>(null);
+  const cutTeam = async () => {
+    setAskBulk(false);
+    const todo = pending.map((p) => p.id);
+    let ok = 0;
+    let failed = 0;
+    for (const [i, id] of todo.entries()) {
+      setBulk({ done: i, total: todo.length, progress: null });
+      const cur = useLeagueStore.getState().players.find((x) => x.id === id);
+      if (!cur?.photoUrl || cur.photoOriginalUrl) continue;
+      try {
+        const url = await cutoutAndUpload(cur.photoUrl, (progress) => setBulk({ done: i, total: todo.length, progress }));
+        const fresh = useLeagueStore.getState().players.find((x) => x.id === id) ?? cur;
+        upsertPlayer({ ...fresh, photoUrl: url, photoOriginalUrl: cur.photoUrl });
+        ok++;
+      } catch {
+        failed++;
+      }
+    }
+    setBulk(null);
+    toast(failed ? `Fons tret a ${ok} fotos. ${failed} no s’han pogut fer (prova-les una a una).` : `Fons tret a ${ok} ${ok === 1 ? 'foto' : 'fotos'}.`, failed ? 'error' : 'success');
+  };
+
   const blank = (): Player => ({
     id: uid('p'),
     name: '',
@@ -165,7 +246,11 @@ export function PlayerManager() {
             ))}
           </select>
         </label>
-        <button className="btn-gold ml-auto" disabled={!activeTeam} onClick={() => setEditing({ player: blank(), isNew: true })}>
+        <button className="btn-ghost ml-auto" disabled={!!bulk || pending.length === 0} onClick={() => setAskBulk(true)} title="Treu el fons de les fotos d’aquest equip que encara en tenen">
+          {bulk ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
+          {bulk ? `${bulk.done + 1}/${bulk.total} · ${progressText(bulk.progress) || 'Un moment…'}` : `Treu el fons (${pending.length})`}
+        </button>
+        <button className="btn-gold" disabled={!activeTeam} onClick={() => setEditing({ player: blank(), isNew: true })}>
           <Plus size={16} /> Nou jugador
         </button>
       </div>
@@ -178,7 +263,7 @@ export function PlayerManager() {
               <th className="py-3 text-left font-bold">Jugador</th>
               <th className="px-2 py-3 font-bold">Pos</th>
               <th className="px-2 py-3 font-bold">G</th>
-              <th className="px-2 py-3 font-bold">A</th>
+              <th className="px-2 py-3 font-bold" title="Jugats · Guanyats-Empatats-Perduts">PJ · V-E-D</th>
               <th className="px-2 py-3 font-bold">MVP</th>
               <th className="px-2 py-3 font-bold">🟨/🟥</th>
               <th className="py-3 pr-4" />
@@ -201,7 +286,9 @@ export function PlayerManager() {
                   <PositionTag position={p.position} />
                 </td>
                 <td className="px-2 text-center font-semibold text-white">{p.stats.goals}</td>
-                <td className="px-2 text-center text-slate-300">{p.stats.assists}</td>
+                <td className="whitespace-nowrap px-2 text-center text-slate-300">
+                  {p.stats.matchesPlayed} · {p.stats.won}-{p.stats.drawn}-{p.stats.lost}
+                </td>
                 <td className="px-2 text-center text-slate-300">{p.stats.mvpAwards}</td>
                 <td className="px-2 text-center text-slate-300">
                   {p.stats.yellowCards}/{p.stats.redCards}
@@ -224,6 +311,16 @@ export function PlayerManager() {
       </div>
 
       {editing && <PlayerEditor key={editing.player.id} initial={editing.player} isNew={editing.isNew} onClose={() => setEditing(null)} />}
+
+      <ConfirmDialog
+        open={askBulk}
+        title="Treu el fons de les fotos"
+        message={`Es retallaran les ${pending.length} fotos de ${activeTeam?.name ?? 'aquest equip'} que encara tenen fons, una darrere l’altra (la primera vegada es descarrega el retallador, uns 25 MB). Les originals es guarden: a cada jugador hi ha el botó «Foto original» per tornar-hi.`}
+        confirmLabel="Treu el fons"
+        danger={false}
+        onCancel={() => setAskBulk(false)}
+        onConfirm={() => void cutTeam()}
+      />
 
       <ConfirmDialog
         open={!!removing}

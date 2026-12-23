@@ -17,14 +17,29 @@ export interface StandingRow {
   form: FormResult[];
 }
 
+export const STAT_KEYS = ['goals', 'yellowCards', 'redCards', 'mvpAwards', 'matchesPlayed', 'won', 'drawn', 'lost'] as const satisfies readonly (keyof PlayerStats)[];
+
 export const emptyStats = (): PlayerStats => ({
   goals: 0,
-  assists: 0,
   yellowCards: 0,
   redCards: 0,
   mvpAwards: 0,
   matchesPlayed: 0,
+  won: 0,
+  drawn: 0,
+  lost: 0,
 });
+
+/** Any stats object (old copies had assists and no won/drawn/lost) → the current shape, missing numbers as 0. */
+export const cleanStats = (raw: unknown): PlayerStats => {
+  const out = emptyStats();
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  for (const k of STAT_KEYS) {
+    const v = r[k];
+    out[k] = typeof v === 'number' && Number.isFinite(v) ? v : 0;
+  }
+  return out;
+};
 
 const isFinished = (m: Match) => m.status === 'finished' && m.homeScore !== null && m.awayScore !== null;
 
@@ -90,11 +105,19 @@ export function computeStandings(teams: Team[], matches: Match[], category: Cate
 
 /**
  * Rebuilds `player.stats` = stats derived from finished matches + manual adjustments.
- * `matchesPlayed` assumes the whole squad is available, so it equals the team's finished matches.
+ * `matchesPlayed`, `won`, `drawn` and `lost` assume the whole squad is available, so they are the team's.
  */
 export function recomputePlayerStats(players: Player[], matches: Match[]): Player[] {
   const derived = new Map<string, PlayerStats>();
   const teamMatches = new Map<string, number>();
+  const teamRecord = new Map<string, { won: number; drawn: number; lost: number }>();
+  const record = (teamId: string, gf: number, ga: number) => {
+    const r = teamRecord.get(teamId) ?? { won: 0, drawn: 0, lost: 0 };
+    if (gf > ga) r.won++;
+    else if (gf === ga) r.drawn++;
+    else r.lost++;
+    teamRecord.set(teamId, r);
+  };
   const get = (id: string) => {
     let s = derived.get(id);
     if (!s) {
@@ -108,11 +131,13 @@ export function recomputePlayerStats(players: Player[], matches: Match[]): Playe
     if (m.status !== 'finished') continue;
     teamMatches.set(m.homeTeamId, (teamMatches.get(m.homeTeamId) ?? 0) + 1);
     teamMatches.set(m.awayTeamId, (teamMatches.get(m.awayTeamId) ?? 0) + 1);
+    if (isFinished(m)) {
+      record(m.homeTeamId, m.homeScore as number, m.awayScore as number);
+      record(m.awayTeamId, m.awayScore as number, m.homeScore as number);
+    }
     for (const e of m.events) {
-      if (e.type === 'goal') {
-        get(e.playerId).goals++;
-        if (e.assistPlayerId) get(e.assistPlayerId).assists++;
-      } else if (e.type === 'yellow_card') get(e.playerId).yellowCards++;
+      if (e.type === 'goal') get(e.playerId).goals++;
+      else if (e.type === 'yellow_card') get(e.playerId).yellowCards++;
       else if (e.type === 'red_card') get(e.playerId).redCards++;
     }
     if (m.mvpPlayerId) get(m.mvpPlayerId).mvpAwards++;
@@ -120,18 +145,21 @@ export function recomputePlayerStats(players: Player[], matches: Match[]): Playe
 
   return players.map((p) => {
     const d = derived.get(p.id) ?? emptyStats();
-    const a = p.adjustments ?? emptyStats();
+    const a = cleanStats(p.adjustments);
+    const rec = teamRecord.get(p.teamId) ?? { won: 0, drawn: 0, lost: 0 };
     const total = (k: keyof PlayerStats, extra = 0) => Math.max(0, d[k] + a[k] + extra);
     return {
       ...p,
       adjustments: a,
       stats: {
         goals: total('goals'),
-        assists: total('assists'),
         yellowCards: total('yellowCards'),
         redCards: total('redCards'),
         mvpAwards: total('mvpAwards'),
         matchesPlayed: total('matchesPlayed', teamMatches.get(p.teamId) ?? 0),
+        won: total('won', rec.won),
+        drawn: total('drawn', rec.drawn),
+        lost: total('lost', rec.lost),
       },
     };
   });
@@ -142,7 +170,7 @@ export function playerRating(p: Player): number {
   const base: Record<Player['position'], number> = { Portero: 62, Cierre: 64, Ala: 65, Pívot: 65 };
   const s = p.stats;
   const raw =
-    base[p.position] + s.goals * 1.6 + s.assists * 1.1 + s.mvpAwards * 3 + s.matchesPlayed * 0.35 - s.redCards * 2 - s.yellowCards * 0.3;
+    base[p.position] + s.goals * 1.6 + s.won * 0.8 + s.drawn * 0.25 + s.mvpAwards * 3 + s.matchesPlayed * 0.35 - s.redCards * 2 - s.yellowCards * 0.3;
   return Math.round(clamp(raw, 55, 99));
 }
 

@@ -65,7 +65,7 @@ export function SocialStudio() {
     () =>
       [...view.catPlayers]
         .filter((p) => p.stats.goals > 0)
-        .sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists || a.name.localeCompare(b.name, 'es'))
+        .sort((a, b) => b.stats.goals - a.stats.goals || b.stats.mvpAwards - a.stats.mvpAwards || a.name.localeCompare(b.name, 'es'))
         .slice(0, 5)
         .map((player) => ({ player, team: view.teamMap.get(player.teamId) })),
     [view.catPlayers, view.teamMap],

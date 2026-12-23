@@ -14,13 +14,16 @@ export type MatchEventType = 'goal' | 'yellow_card' | 'red_card' | 'own_goal';
 
 export type NewsBadge = 'Oficial' | 'Mercat' | 'Sanció';
 
+/** What the league counts for each player: goals, MVPs, cards and the team's results in the matches played. */
 export interface PlayerStats {
   goals: number;
-  assists: number;
   yellowCards: number;
   redCards: number;
   mvpAwards: number;
   matchesPlayed: number;
+  won: number;
+  drawn: number;
+  lost: number;
 }
 
 export interface Player {
@@ -32,6 +35,8 @@ export interface Player {
   teamId: string;
   /** Empty string → an avatar is generated from the team colors. */
   photoUrl: string;
+  /** The photo as it was before its background was removed (kept to undo it). */
+  photoOriginalUrl?: string;
   /** Derived total (match events + manual adjustments). Recomputed by the store, never edit directly. */
   stats: PlayerStats;
   /** Manual corrections added on top of what the match events say (can be negative). */
@@ -63,8 +68,6 @@ export interface MatchEvent {
   playerName: string;
   /** Team of the player who performed the action. For `own_goal` the goal is credited to the opponent. */
   teamId: string;
-  assistPlayerId?: string;
-  assistPlayerName?: string;
 }
 
 export interface Match {

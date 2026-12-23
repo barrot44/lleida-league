@@ -207,9 +207,11 @@ export const playerSnap = (p: Player): ObsPlayer => ({
 
 export const playerStatsSnap = (p: Player): ObsPlayerStats => ({
   goals: p.stats.goals,
-  assists: p.stats.assists,
   mvpAwards: p.stats.mvpAwards,
   matchesPlayed: p.stats.matchesPlayed,
+  won: p.stats.won,
+  drawn: p.stats.drawn,
+  lost: p.stats.lost,
   yellowCards: p.stats.yellowCards,
   redCards: p.stats.redCards,
   rating: playerRating(p),

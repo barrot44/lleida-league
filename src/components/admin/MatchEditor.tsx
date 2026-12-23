@@ -113,12 +113,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
 
   const setEventPlayer = (id: string, playerId: string) => {
     const pl = players.find((p) => p.id === playerId);
-    if (pl) updateEvent(id, { playerId, playerName: pl.name, teamId: pl.teamId, assistPlayerId: undefined, assistPlayerName: undefined });
-  };
-
-  const setEventAssist = (id: string, playerId: string) => {
-    const pl = players.find((p) => p.id === playerId);
-    updateEvent(id, { assistPlayerId: pl?.id, assistPlayerName: pl?.name });
+    if (pl) updateEvent(id, { playerId, playerName: pl.name, teamId: pl.teamId });
   };
 
   const save = () => {
@@ -257,7 +252,6 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
             ) : (
               <ul className="space-y-2">
                 {draft.events.map((e) => {
-                  const mates = players.filter((p) => p.teamId === e.teamId && p.id !== e.playerId);
                   return (
                     <li key={e.id} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-2.5 sm:grid-cols-[4.5rem_10rem_1fr_1fr_auto]">
                       <input
@@ -269,7 +263,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                         value={e.minute}
                         onChange={(ev) => updateEvent(e.id, { minute: Math.min(60, Math.max(0, Number(ev.target.value) || 0)) })}
                       />
-                      <select aria-label="Tipus d’esdeveniment" className="input" value={e.type} onChange={(ev) => updateEvent(e.id, { type: ev.target.value as MatchEventType, assistPlayerId: undefined, assistPlayerName: undefined })}>
+                      <select aria-label="Tipus d’esdeveniment" className="input" value={e.type} onChange={(ev) => updateEvent(e.id, { type: ev.target.value as MatchEventType })}>
                         {(Object.keys(EVENT_LABEL) as MatchEventType[]).map((t) => (
                           <option key={t} value={t}>
                             {EVENT_LABEL[t]}
@@ -292,18 +286,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                             ),
                         )}
                       </select>
-                      {e.type === 'goal' ? (
-                        <select aria-label="Assistència" className="input col-span-3 sm:col-span-1" value={e.assistPlayerId ?? ''} onChange={(ev) => setEventAssist(e.id, ev.target.value)}>
-                          <option value="">Sense assistència</option>
-                          {mates.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              Assist. #{dorsalLabel(p.dorsal)} {p.name}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="hidden text-xs text-slate-500 sm:block">{e.type === 'own_goal' ? 'El gol compta per al rival' : ''}</span>
-                      )}
+                      <span className="hidden text-xs text-slate-500 sm:block">{e.type === 'own_goal' ? 'El gol compta per al rival' : ''}</span>
                       <button className="btn-danger !p-2.5" aria-label="Elimina l’esdeveniment" onClick={() => patch({ events: draft.events.filter((x) => x.id !== e.id) })}>
                         <Trash2 size={15} />
                       </button>

@@ -4,7 +4,7 @@ export interface QuintetSlot {
   role: Position;
   player: Player;
   team?: Team;
-  /** Performance points in the chosen period (goals ×3, assists ×1.5, MVP ×4, clean sheets, cards). */
+  /** Performance points in the chosen period (goals ×3, MVP ×4, clean sheets, cards). */
   points: number;
 }
 
@@ -25,10 +25,8 @@ export function buildQuintet(matches: Match[], players: Player[], teams: Map<str
 
   for (const m of finished) {
     for (const e of m.events) {
-      if (e.type === 'goal') {
-        bump(e.playerId, 3);
-        bump(e.assistPlayerId, 1.5);
-      } else if (e.type === 'yellow_card') bump(e.playerId, -0.5);
+      if (e.type === 'goal') bump(e.playerId, 3);
+      else if (e.type === 'yellow_card') bump(e.playerId, -0.5);
       else if (e.type === 'red_card') bump(e.playerId, -3);
     }
     bump(m.mvpPlayerId, 4);

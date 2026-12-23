@@ -169,7 +169,6 @@ const NICKNAMES: Record<Position, string[]> = {
 const SQUAD: Position[] = ['Portero', 'Portero', 'Cierre', 'Cierre', 'Ala', 'Ala', 'Ala', 'Pívot', 'Pívot'];
 
 const SCORING_WEIGHT: Record<Position, number> = { Portero: 0.04, Cierre: 1.2, Ala: 3, Pívot: 3.4 };
-const ASSIST_WEIGHT: Record<Position, number> = { Portero: 0.15, Cierre: 2.2, Ala: 3, Pívot: 1.4 };
 const CARD_WEIGHT: Record<Position, number> = { Portero: 0.25, Cierre: 3, Ala: 1.8, Pívot: 2 };
 
 interface SquadMember {
@@ -279,12 +278,8 @@ function simulate(ctx: SimContext, matchId: string, homeId: string, awayId: stri
   const awayGoals = poisson(2.4 * Math.sqrt(sA / sH) * fraction, r);
 
   const events: MatchEvent[] = [];
-  const tally = new Map<string, { goals: number; assists: number }>();
-  const bump = (id: string, k: 'goals' | 'assists') => {
-    const t = tally.get(id) ?? { goals: 0, assists: 0 };
-    t[k]++;
-    tally.set(id, t);
-  };
+  const tally = new Map<string, number>();
+  const bump = (id: string) => tally.set(id, (tally.get(id) ?? 0) + 1);
   const minute = () => 1 + Math.floor(r() * (maxMinute - 1));
 
   const scoreFor = (scoringTeam: string, concedingTeam: string, count: number) => {
@@ -298,14 +293,7 @@ function simulate(ctx: SimContext, matchId: string, homeId: string, awayId: stri
       }
       const scorer = pickWeighted(scorers, scorers.map((s) => SCORING_WEIGHT[s.player.position] * s.attack), r).player;
       const ev: MatchEvent = { id: '', minute: minute(), type: 'goal', playerId: scorer.id, playerName: scorer.name, teamId: scoringTeam };
-      bump(scorer.id, 'goals');
-      if (r() < 0.6) {
-        const pool = scorers.filter((s) => s.player.id !== scorer.id);
-        const assister = pickWeighted(pool, pool.map((s) => ASSIST_WEIGHT[s.player.position] * s.attack), r).player;
-        ev.assistPlayerId = assister.id;
-        ev.assistPlayerName = assister.name;
-        bump(assister.id, 'assists');
-      }
+      bump(scorer.id);
       events.push(ev);
     }
   };
@@ -336,8 +324,7 @@ function simulate(ctx: SimContext, matchId: string, homeId: string, awayId: stri
     const candidates = [...(squads.get(homeId) ?? []), ...(squads.get(awayId) ?? [])];
     const conceded = (teamId: string) => (teamId === homeId ? awayGoals : homeGoals);
     const weights = candidates.map((c) => {
-      const t = tally.get(c.player.id);
-      let w = 0.15 + (t ? t.goals * 3 + t.assists * 1.5 : 0);
+      let w = 0.15 + (tally.get(c.player.id) ?? 0) * 3;
       if (c.player.teamId === winner) w += 1.2;
       if (c.player.position === 'Portero' && c.player.dorsal === 1 && conceded(c.player.teamId) <= 1) w += 1.4;
       return w;

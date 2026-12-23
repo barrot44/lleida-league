@@ -315,6 +315,8 @@ function Review({ reg, onClose, onChanged }: { reg: Registration; onClose: () =>
       const ids = new Set(d.players.map((p) => p.id));
       d.players.forEach((p) => {
         const old = leaguePlayers.find((x) => x.id === p.id);
+        // Same photo as before whose background was already removed: keep the cut-out.
+        const keepCutout = !!old?.photoOriginalUrl && old.photoOriginalUrl === p.photoUrl;
         upsertPlayer({
           id: p.id,
           name: fullName(p),
@@ -322,7 +324,8 @@ function Review({ reg, onClose, onChanged }: { reg: Registration; onClose: () =>
           dorsal: p.dorsal ?? 0,
           position: p.role === 'porter' ? 'Portero' : 'Ala',
           teamId,
-          photoUrl: p.photoUrl,
+          photoUrl: keepCutout && old ? old.photoUrl : p.photoUrl,
+          photoOriginalUrl: keepCutout ? old?.photoOriginalUrl : undefined,
           stats: old?.stats ?? emptyStats(),
           adjustments: old?.adjustments ?? emptyStats(),
         });

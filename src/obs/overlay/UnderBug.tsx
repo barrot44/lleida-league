@@ -89,10 +89,10 @@ function PlayerStrip({ it }: { it: PlayerItem }) {
   const p = it.player;
   const color = it.team.primaryColor;
   const stats: [string, number][] = [
-    ['Gols', it.stats.goals],
-    ['Assist.', it.stats.assists],
-    ['MVP', it.stats.mvpAwards],
     ['Partits', it.stats.matchesPlayed],
+    ['Victòries', it.stats.won ?? 0],
+    ['Gols', it.stats.goals],
+    ['MVP', it.stats.mvpAwards],
   ];
   return (
     <div className="overflow-hidden rounded-2xl border border-amber-400/30" style={{ width: STRIP_W, background: `linear-gradient(90deg, ${alpha(color, 0.45)}, rgba(8,11,17,.95) 45%)`, boxShadow: '0 18px 50px -12px rgba(0,0,0,.85)' }}>

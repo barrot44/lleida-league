@@ -231,7 +231,8 @@ function Back({ player, team, edition }: { player: Player; team?: CardTeam; edit
     ['President', team?.presidentName || '—'],
     ['Posició', POSITION_LABEL[player.position]],
     ['Partits', s.matchesPlayed],
-    ['Gols / Assist.', `${s.goals} / ${s.assists}`],
+    ['Guanyats · Empatats · Perduts', `${s.won} · ${s.drawn} · ${s.lost}`],
+    ['Gols', s.goals],
     ['MVPs', s.mvpAwards],
     ['Targetes', `${s.yellowCards} 🟨 · ${s.redCards} 🟥`],
   ];

@@ -222,10 +222,10 @@ function PreviewGraphic({ g, accent }: { g: G<'preview'>; accent: string }) {
 function PlayerGraphic({ g, accent }: { g: G<'player'>; accent: string }) {
   const { player, team, stats } = g;
   const tiles: [string, number][] = [
-    ['Gols', stats.goals],
-    ['Assistències', stats.assists],
-    ['MVPs', stats.mvpAwards],
     ['Partits', stats.matchesPlayed],
+    ['Victòries', stats.won ?? 0],
+    ['Gols', stats.goals],
+    ['MVPs', stats.mvpAwards],
   ];
   return (
     <div className="relative flex w-[1460px] overflow-hidden rounded-[32px] border border-white/10 font-display text-white" style={{ background: PANEL_BG, boxShadow: `0 50px 140px -30px rgba(0,0,0,.9), 0 0 100px -40px ${alpha(team.primaryColor, 0.8)}` }}>
@@ -362,7 +362,7 @@ function ScorersGraphic({ g, accent }: { g: G<'scorers'>; accent: string }) {
               <span className="relative min-w-0 flex-1">
                 <span className="block truncate text-[34px] font-black uppercase leading-none text-white">{r.player.name}</span>
                 <span className="mt-1.5 flex items-center gap-2 text-[20px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  <TeamCrest team={r.team} size={24} /> {r.team.name} · {r.assists} assist.
+                  <TeamCrest team={r.team} size={24} /> {r.team.name} · {r.played ?? 0} {r.played === 1 ? 'partit' : 'partits'}
                 </span>
               </span>
               <span className="relative text-right">

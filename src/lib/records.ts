@@ -96,8 +96,6 @@ export function computeRecords(allMatches: Match[], teams: Team[], players: Play
   const by = (pick: (p: Player) => number) => [...players].sort((a, b) => pick(b) - pick(a) || a.name.localeCompare(b.name, 'es'))[0];
   const scorer = by((p) => p.stats.goals);
   if (scorer && scorer.stats.goals > 0) cards.push({ id: 'top-scorer', icon: 'crown', title: 'Pitxitxi', value: `${scorer.stats.goals} gols`, detail: `${scorer.name} · ${teamName(scorer.teamId)}`, playerId: scorer.id });
-  const assister = by((p) => p.stats.assists);
-  if (assister && assister.stats.assists > 0) cards.push({ id: 'top-assists', icon: 'zap', title: 'Màxim assistent', value: `${assister.stats.assists} assist.`, detail: `${assister.name} · ${teamName(assister.teamId)}`, playerId: assister.id });
   const mvp = by((p) => p.stats.mvpAwards);
   if (mvp && mvp.stats.mvpAwards > 0) cards.push({ id: 'top-mvp', icon: 'star', title: 'Rei dels MVPs', value: `${mvp.stats.mvpAwards} MVPs`, detail: `${mvp.name} · ${teamName(mvp.teamId)}`, playerId: mvp.id });
   const dirty = by((p) => p.stats.yellowCards + p.stats.redCards * 2);

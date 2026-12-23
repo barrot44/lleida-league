@@ -26,7 +26,8 @@ export function PlayerAvatar({ player, team, size = 48, rounded = true, classNam
         loading="lazy"
         onError={() => setBroken(true)}
         className={cn('shrink-0 object-cover object-top', shape, className)}
-        style={{ width: size, height: size }}
+        // Team colours behind: they show through photos whose background was removed.
+        style={{ width: size, height: size, background: `radial-gradient(circle at 50% 30%, ${primary}aa, ${secondary})` }}
       />
     );
   }

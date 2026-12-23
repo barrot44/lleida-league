@@ -219,8 +219,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
     let matchLine = '';
     if (linked) {
       const g = linked.events.filter((e) => e.type === 'goal' && e.playerId === featured.id).length;
-      const a = linked.events.filter((e) => e.type === 'goal' && e.assistPlayerId === featured.id).length;
-      const parts = [g ? `${g} ${g === 1 ? 'gol' : 'gols'}` : '', a ? `${a} ${a === 1 ? 'assistència' : 'assistències'}` : ''].filter(Boolean);
+      const parts = [g ? `${g} ${g === 1 ? 'gol' : 'gols'}` : '', linked.mvpPlayerId === featured.id ? 'MVP' : ''].filter(Boolean);
       if (parts.length) matchLine = `En aquest partit: ${parts.join(' · ')}`;
     }
     const item = { kind: 'player' as const, player: playerSnap(featured), team: teamSnap(team), title: playerTitle.trim() || 'Jugador destacat', stats: playerStatsSnap(featured), matchLine };
@@ -244,11 +243,11 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
   const showScorers = () => {
     const rows = catPlayers
       .filter((p) => p.stats.goals > 0)
-      .sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists || a.name.localeCompare(b.name, 'es'))
+      .sort((a, b) => b.stats.goals - a.stats.goals || b.stats.mvpAwards - a.stats.mvpAwards || a.name.localeCompare(b.name, 'es'))
       .slice(0, scorersSize)
       .flatMap((p) => {
         const t = teams.find((x) => x.id === p.teamId);
-        return t ? [{ player: playerSnap(p), team: teamSnap(t), goals: p.stats.goals, assists: p.stats.assists }] : [];
+        return t ? [{ player: playerSnap(p), team: teamSnap(t), goals: p.stats.goals, played: p.stats.matchesPlayed }] : [];
       });
     show({ kind: 'scorers', categoryLabel: cat.label, rows });
   };

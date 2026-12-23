@@ -12,7 +12,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
-import { matchTimestamp } from '@/lib/utils';
+import { cn, matchTimestamp } from '@/lib/utils';
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 26 },
@@ -39,14 +39,15 @@ export function Hero() {
   const { mvp, scorer, matchday } = useMemo(() => {
     const finished = view.catMatches.filter((m) => m.status === 'finished');
     const lastDay = finished.reduce((max, m) => Math.max(max, m.matchday), 0);
-    const impact = (m: (typeof finished)[number]) =>
-      m.events.filter((e) => e.playerId === m.mvpPlayerId && e.type === 'goal').length + m.events.filter((e) => e.assistPlayerId === m.mvpPlayerId).length;
+    const impact = (m: (typeof finished)[number]) => m.events.filter((e) => e.playerId === m.mvpPlayerId && e.type === 'goal').length;
     const best = finished
       .filter((m) => m.matchday === lastDay && m.mvpPlayerId)
       .sort((a, b) => impact(b) - impact(a))[0];
-    const mvpPlayer = (best?.mvpPlayerId && view.playerMap.get(best.mvpPlayerId)) || [...view.catPlayers].sort((a, b) => b.stats.mvpAwards - a.stats.mvpAwards)[0];
-    const top = [...view.catPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists)[0];
-    return { mvp: mvpPlayer, scorer: top, matchday: lastDay };
+    // Only real data: no card until a match has an MVP or someone has scored.
+    const mostMvps = [...view.catPlayers].sort((a, b) => b.stats.mvpAwards - a.stats.mvpAwards || b.stats.goals - a.stats.goals)[0];
+    const mvpPlayer = (best?.mvpPlayerId && view.playerMap.get(best.mvpPlayerId)) || (mostMvps && mostMvps.stats.mvpAwards > 0 ? mostMvps : undefined);
+    const top = [...view.catPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.mvpAwards - a.stats.mvpAwards)[0];
+    return { mvp: mvpPlayer, scorer: top && top.stats.goals > 0 ? top : undefined, matchday: best ? lastDay : 0 };
   }, [view]);
 
   const nextHome = next ? view.teamMap.get(next.homeTeamId) : undefined;
@@ -65,7 +66,7 @@ export function Hero() {
       />
       <Particles />
 
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-20">
+      <div className={cn('mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 lg:py-20', (mvp || scorer) && 'lg:grid-cols-[1.1fr_1fr]')}>
         <div className="min-w-0">
           <motion.div {...rise(0)} className="mb-5 flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-amber-300">
@@ -120,6 +121,7 @@ export function Hero() {
           </motion.div>
         </div>
 
+        {(mvp || scorer) && (
         <motion.div {...rise(0.2)} className="relative min-w-0">
           <div
             aria-hidden
@@ -141,6 +143,7 @@ export function Hero() {
             )}
           </div>
         </motion.div>
+        )}
       </div>
     </section>
   );

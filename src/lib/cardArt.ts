@@ -43,7 +43,7 @@ export const EDITION_STYLE: Record<Edition, { frame: string; ink: string; glow: 
 
 /** Special editions beat the rating tiers: best scorer and most MVPs of the category. */
 export function editionOf(player: Player, categoryPlayers: Player[]): Edition {
-  const topScorer = [...categoryPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists)[0];
+  const topScorer = [...categoryPlayers].sort((a, b) => b.stats.goals - a.stats.goals || b.stats.mvpAwards - a.stats.mvpAwards)[0];
   const topMvp = [...categoryPlayers].sort((a, b) => b.stats.mvpAwards - a.stats.mvpAwards || b.stats.goals - a.stats.goals)[0];
   if (topScorer?.id === player.id && player.stats.goals > 0) return 'pitxitxi';
   if (topMvp?.id === player.id && player.stats.mvpAwards > 0) return 'mvp';
@@ -58,7 +58,7 @@ export function attributesOf(p: Player) {
   const att = (v: number) => Math.round(clamp(v, 40, 99));
   return [
     { key: 'GOL', label: 'Gol', value: att(44 + (s.goals / pj) * 30 + s.goals * 0.9) },
-    { key: 'ASS', label: 'Assistència', value: att(44 + (s.assists / pj) * 36 + s.assists * 1.1) },
+    { key: 'VIC', label: 'Victòries', value: att(44 + (s.won / pj) * 40 + s.won * 1.2) },
     { key: 'IMP', label: 'Impacte', value: att(48 + s.mvpAwards * 9 + s.goals * 0.4) },
     { key: 'REG', label: 'Regularitat', value: att(45 + s.matchesPlayed * 4.2) },
     { key: 'DIS', label: 'Disciplina', value: att(96 - s.yellowCards * 4 - s.redCards * 12) },

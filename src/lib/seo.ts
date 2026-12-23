@@ -18,7 +18,7 @@ const META: Record<RouteId, { title: string; description: string }> = {
   },
   stats: {
     title: `Golejadors, MVPs i rècords · ${BASE_TITLE}`,
-    description: 'Pitxitxi, assistents i MVPs de la Lleida League, rècords de la lliga, el quintet ideal de cada jornada i un comparador de jugadors i equips.',
+    description: 'Pitxitxi i MVPs de la Lleida League, rècords de la lliga, el quintet ideal de cada jornada i un comparador de jugadors i equips.',
   },
   gallery: {
     title: `Galeria de fotos i vídeos · ${BASE_TITLE}`,
