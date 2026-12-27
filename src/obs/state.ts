@@ -61,11 +61,9 @@ export function defaultObsState(): ObsState {
     screen: { visible: false, kind: 'starting', title: '', subtitle: '', targetAt: '' },
     brand: { visible: true },
     sponsors: { visible: false, items: [], seconds: 8 },
-    replay: { visible: false },
     qr: { visible: false, url: '', label: 'Tota la lliga a la web' },
     transition: null,
     cmds: [],
-    clips: [],
     dice: {
       videos: ['DAU NUMERO 1.mp4', 'Dau numero 2.mp4', 'DAU NUMERO 3.mp4', 'DAU NUMERO 4.mp4'].map((f) => `C:/Users/ferra/Desktop/LLEIDA LEAGUE/VIDEOS I FOTOS/VIDEOS DAUS/${f}`),
       playVideo: false,
@@ -74,8 +72,6 @@ export function defaultObsState(): ObsState {
     cards: { deck: DEFAULT_DECK, request: null, draw: null, active: null, history: [] },
     stream: { url: '' },
     situations: { scenes: {}, active: null, transition: true },
-    interview: { visible: false, id: '', name: '', role: '', team: null, question: '', sponsors: true },
-    music: { app: 'Spotify.exe', on: false, volume: 0.7, auto: true },
     notify: { auto: true },
     videos: { library: [], playing: null, volume: 1, halftime: { auto: false, mode: 'ads', ids: [] }, kickoff: { auto: false, id: null } },
     sizes: defaultSizes(),
@@ -86,8 +82,9 @@ export function defaultObsState(): ObsState {
 export function normalizeObsState(raw: unknown): ObsState {
   const base = defaultObsState();
   if (!raw || typeof raw !== 'object') return base;
-  // Old copies may still carry the match statistics (removed): drop them, and a statistics graphic left on air.
-  const { stats: _stats, ...r } = raw as Partial<ObsState> & { stats?: unknown };
+  // Old copies may still carry removed features (match statistics, replays and their clips, interview, music):
+  // drop them, and a statistics graphic left on air.
+  const { stats: _stats, replay: _replay, clips: _clips, interview: _interview, music: _music, ...r } = raw as Partial<ObsState> & Record<'stats' | 'replay' | 'clips' | 'interview' | 'music', unknown>;
   const staleMain = (r.main?.graphic as { kind?: string } | null | undefined)?.kind === 'stats';
   return {
     ...base,
@@ -101,12 +98,10 @@ export function normalizeObsState(raw: unknown): ObsState {
     screen: { ...base.screen, ...r.screen },
     brand: { ...base.brand, ...r.brand },
     sponsors: { ...base.sponsors, ...r.sponsors, items: Array.isArray(r.sponsors?.items) ? r.sponsors.items : [] },
-    replay: { ...base.replay, ...r.replay },
     qr: { ...base.qr, ...r.qr },
     flash: r.flash ?? null,
     transition: r.transition ?? null,
     cmds: Array.isArray(r.cmds) ? r.cmds : [],
-    clips: Array.isArray(r.clips) ? r.clips : [],
     dice: { ...base.dice, ...r.dice, last: r.dice?.last ?? null },
     cards: {
       ...base.cards,
@@ -119,8 +114,6 @@ export function normalizeObsState(raw: unknown): ObsState {
     },
     stream: { ...base.stream, ...r.stream },
     situations: { ...base.situations, ...r.situations, scenes: { ...r.situations?.scenes } },
-    interview: { ...base.interview, ...r.interview },
-    music: { ...base.music, ...r.music },
     notify: { ...base.notify, ...r.notify },
     videos: {
       ...base.videos,

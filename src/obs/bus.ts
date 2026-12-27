@@ -3,7 +3,7 @@ import { getSupabase, supabaseEnabled } from '@/lib/supabase';
 
 /**
  * Back-channel from the overlay running inside OBS to the control panels: "I'm connected to OBS, these are the scenes,
- * the replay buffer is on…". The overlay cannot write the database (it is anonymous), so it uses a Realtime broadcast
+ * it is playing a video…". The overlay cannot write the database (it is anonymous), so it uses a Realtime broadcast
  * channel (any device) plus a BroadcastChannel (same browser, for local tests).
  */
 

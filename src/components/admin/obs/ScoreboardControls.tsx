@@ -286,7 +286,6 @@ export function ScoreboardControls({ actions, sync, setSync }: { actions: Action
             min
           </label>
           <Toggle small checked={sb.clock.countdown} onChange={(v) => setClock((c) => ({ ...c, countdown: v }))} label="Compte enrere" />
-          <Toggle small checked={state.replay.visible} onChange={(v) => actions.update((s) => ({ ...s, replay: { visible: v } }))} label="Rètol «Repetició»" />
         </div>
         <p className="mt-3 text-center text-[11px] text-slate-500">T’has equivocat? Toca el temps i escriu el que ha de marcar (p. ex. 12:34).</p>
       </div>

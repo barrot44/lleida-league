@@ -17,7 +17,7 @@ export function ObsConnection({ overlayUrl }: { overlayUrl: string }) {
   const on = link.status === 'on';
 
   // The overlay gets the OBS address in the URL hash (never sent to any server) so it can drive OBS itself:
-  // logo transitions, replays and the plays reel then work from any device, phone included.
+  // logo transitions and the dice videos then work from any device, phone included.
   const controlUrl = `${overlayUrl}#obs=${encodeURIComponent(link.settings.url)}&pw=${encodeURIComponent(link.settings.password)}`;
 
   const install = async () => {
@@ -116,7 +116,7 @@ export function ObsConnection({ overlayUrl }: { overlayUrl: string }) {
             </button>
           </div>
           <p className="text-[11px] leading-relaxed text-slate-500">
-            «Afegeix la capa» també li dona el control d’OBS (transicions i repeticions). Si la vas afegir a mà abans, torna-la a afegir amb aquest botó o{' '}
+            «Afegeix la capa» també li dona el control d’OBS (transicions i vídeos del dau). Si la vas afegir a mà abans, torna-la a afegir amb aquest botó o{' '}
             <button
               className="font-bold text-amber-300 underline-offset-2 hover:underline"
               onClick={() =>

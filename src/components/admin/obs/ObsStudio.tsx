@@ -15,8 +15,6 @@ import { MvpPollControls } from '@/components/admin/obs/MvpPollControls';
 import { DiceControls } from '@/components/admin/obs/DiceControls';
 import { PowerCardsControls } from '@/components/admin/obs/PowerCardsControls';
 import { SituationsControls } from '@/components/admin/obs/SituationsControls';
-import { MusicControls } from '@/components/admin/obs/MusicControls';
-import { InterviewControls } from '@/components/admin/obs/InterviewControls';
 import { PredictionControls } from '@/components/admin/obs/PredictionControls';
 import { NotifyControls } from '@/components/admin/obs/NotifyControls';
 import { VideoControls } from '@/components/admin/obs/VideoControls';
@@ -261,14 +259,12 @@ export function ObsStudio() {
         </div>
         <div className="min-w-0 space-y-6">
           <SituationsControls actions={actions} />
-          <MusicControls actions={actions} />
           <PowerCardsControls actions={actions} />
           <DiceControls actions={actions} />
           <ProductionControls actions={actions} />
           <GraphicsControls actions={actions} />
           <PredictionControls actions={actions} />
           <MvpPollControls actions={actions} />
-          <InterviewControls actions={actions} />
           <LowerThirdControls actions={actions} />
           <ScreenControls actions={actions} />
           <TickerControls actions={actions} />

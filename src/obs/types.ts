@@ -217,16 +217,13 @@ export interface ObsState {
   screen: ObsScreen;
   brand: { visible: boolean };
   sponsors: { visible: boolean; items: ObsSponsorItem[]; seconds: number };
-  replay: { visible: boolean };
   /** Corner QR code to the website. */
   /** Corner QR. `compact` = just the code with a short caption (MVP vote «Només QR»). */
   qr: { visible: boolean; url: string; label: string; compact?: boolean };
   /** Visual-only logo sting (the overlay plays it once when `id` changes). */
   transition: { id: string; at: number } | null;
-  /** Orders for the overlay running inside OBS (scene changes, replays…). Newest last, a few kept. */
+  /** Orders for the overlay running inside OBS (scene changes, dice videos…). Newest last, a few kept. */
   cmds: ObsCommand[];
-  /** Plays of the match saved with the replay buffer ("Jugades del partit"). */
-  clips: ObsClip[];
   /** The public's dice throw (last two minutes of the first half). */
   dice: ObsDice;
   /** Power cards (Kings League style). */
@@ -235,10 +232,6 @@ export interface ObsState {
   stream: { url: string };
   /** Situations panel: OBS scene chosen for each match situation and the one on air. */
   situations: { scenes: Record<string, string>; active: string | null; transition: boolean };
-  /** Interview at the side of the court. */
-  interview: ObsInterview;
-  /** Background music captured from an app of the OBS computer (Spotify…). */
-  music: { app: string; on: boolean; volume: number; auto: boolean };
   /** Phone notifications sent automatically (goals, start, final, votes). */
   notify: { auto: boolean };
   /** Videos and sponsor ads played full screen by the overlay. */
@@ -263,7 +256,7 @@ export interface ObsVideos {
   playing: { id: string; at: number; items: ObsVideoItem[] } | null;
   /** 0–1. */
   volume: number;
-  /** Half-time on autopilot: the «Descans» situation plays these videos (then the music comes in). */
+  /** Half-time on autopilot: the «Descans» situation plays these videos (then the half-time screen stays). */
   halftime: { auto: boolean; mode: 'all' | 'ads' | 'picked'; ids: string[] };
   /** The live intro: going from «Prepartit» to «Partit» plays this video first. */
   kickoff: { auto: boolean; id: string | null };
@@ -318,22 +311,8 @@ export const diceText = (result: number) => `${result} contra ${result} durant 2
 
 export type ObsCommand =
   | { id: string; at: number; type: 'scene'; scene: string; transition: boolean }
-  | { id: string; at: number; type: 'replay'; clipId: string; label: string; slow: boolean }
-  /** Saves the last seconds as a clip WITHOUT putting it on air (played later from the list). */
-  | { id: string; at: number; type: 'save'; clipId: string }
-  /** Plays a video file of the OBS computer (e.g. the dice result videos) in the replay scene. */
-  | { id: string; at: number; type: 'video'; path: string; title: string; label: string; delay?: number }
-  | { id: string; at: number; type: 'play'; clipIds: string[]; labels?: string[]; title: string; slow: boolean }
-  /** Background music: prepare the capture of an app (Spotify…), or fade it in / out. */
-  | { id: string; at: number; type: 'music'; action: 'setup' | 'on' | 'off'; app: string; volume: number };
-
-export interface ObsClip {
-  id: string;
-  label: string;
-  minute: number | null;
-  at: number;
-  starred: boolean;
-}
+  /** Plays a video file of the OBS computer (the dice result videos) in its own scene, then goes back. */
+  | { id: string; at: number; type: 'video'; path: string; title: string; label: string; delay?: number };
 
 /** What the overlay inside OBS reports back to the control panels. */
 export interface ObsExecStatus {
@@ -342,13 +321,7 @@ export interface ObsExecStatus {
   error: string | null;
   scenes: string[];
   currentScene: string;
-  replayBuffer: boolean;
-  replayError: string | null;
   busy: string | null;
-  /** Clips whose video file this OBS knows (others were saved elsewhere or forgotten). */
-  clips: string[];
-  /** Background music: app captured (empty = not prepared) and last error. */
-  music?: { app: string; error: string | null };
 }
 
 /** Layers that can be switched on/off in the overlay URL (`/obs?capes=marcador,rotul`). */
@@ -373,7 +346,6 @@ export const OBS_SIZES = [
   { id: 'patrocinadors', label: 'Patrocinadors', hint: 'Sota el logo, a la dreta' },
   { id: 'qr', label: 'QR', hint: 'Creix des de baix a la dreta' },
   { id: 'rotul', label: 'Rètol', hint: 'Creix des de baix a l’esquerra' },
-  { id: 'entrevista', label: 'Entrevista', hint: 'Creix des de baix' },
   { id: 'barra', label: 'Barra inferior', hint: 'Sempre d’ample a ample' },
   { id: 'grafics', label: 'Gràfics centrals', hint: 'Creix des del centre' },
   { id: 'gol', label: 'Animació de gol', hint: 'Creix des del centre (a 150 % és l’antiga, d’ample a ample)' },
@@ -386,13 +358,3 @@ export type ObsSizeId = (typeof OBS_SIZES)[number]['id'];
 export const SIZE_MIN = 0.5;
 export const SIZE_MAX = 1.6;
 
-export interface ObsInterview {
-  visible: boolean;
-  /** Changes every time it is put on air, so the entrance replays. */
-  id: string;
-  name: string;
-  role: string;
-  team: ObsTeam | null;
-  question: string;
-  sponsors: boolean;
-}

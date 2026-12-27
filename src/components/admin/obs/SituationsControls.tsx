@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Coffee, Flag, Hourglass, Mic, Play, Settings2, Timer, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Coffee, Flag, Hourglass, Play, Settings2, Timer, type LucideIcon } from 'lucide-react';
 import type { ObsState } from '@/obs/types';
 import { SCREEN_DEFAULTS, pauseClock, summaryEvents } from '@/obs/state';
 import { useLeagueStore } from '@/store/useLeagueStore';
@@ -7,11 +7,11 @@ import { useObsStore } from '@/obs/useObsStore';
 import { useUiStore } from '@/store/useUiStore';
 import { SectionCard } from '@/components/admin/fields';
 import { Toggle } from '@/components/admin/obs/Toggle';
-import { useMusic, useScenes } from '@/components/admin/obs/useScenes';
+import { useScenes } from '@/components/admin/obs/useScenes';
 import { autoNotify } from '@/components/admin/obs/autoNotify';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { cn, uid } from '@/lib/utils';
-import { VIDEO_LEAD_MS, halftimeItems, kickoffItem, totalSeconds } from '@/lib/videos';
+import { VIDEO_LEAD_MS, halftimeItems, kickoffItem } from '@/lib/videos';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -28,7 +28,6 @@ export const SITUATIONS: Situation[] = [
   { id: 'partit', label: 'Partit', hint: 'Marcador en pantalla, fora pantalles (des de Prepartit, amb la intro del directe si l’has triada)', icon: Play, color: '#22C55E' },
   { id: 'temps-mort', label: 'Temps mort', hint: 'Atura el rellotge i deixa el marcador en pantalla', icon: Timer, color: '#F59E0B' },
   { id: 'descans', label: 'Descans', hint: 'Pantalla de descans (i els vídeos del descans automàtic, si està activat)', icon: Coffee, color: '#A855F7' },
-  { id: 'entrevista', label: 'Entrevista', hint: 'Treu el marcador i posa el rètol d’entrevista', icon: Mic, color: '#EF4444' },
   { id: 'final', label: 'Final', hint: 'Atura el rellotge i posa el resultat final amb els golejadors a la pantalla', icon: Flag, color: '#FBBF24' },
 ];
 
@@ -37,7 +36,6 @@ export function SituationsControls({ actions }: { actions: Actions }) {
   const sit = useObsStore((s) => s.state.situations);
   const toast = useUiStore((s) => s.toast);
   const { scenes, current, goScene, canSwitch } = useScenes(actions);
-  const music = useMusic(actions);
   const [config, setConfig] = useState(false);
 
   const setSit = (patch: Partial<ObsState['situations']>) => actions.update((s) => ({ ...s, situations: { ...s.situations, ...patch } }));
@@ -50,7 +48,7 @@ export function SituationsControls({ actions }: { actions: Actions }) {
     if (x.id === 'partit' && st.scoreboard.period === 'DESC') actions.setPeriod('2T');
 
     actions.update((s) => {
-      const hidden = { main: { ...s.main, visible: false }, interview: { ...s.interview, visible: false }, screen: { ...s.screen, visible: false } };
+      const hidden = { main: { ...s.main, visible: false }, screen: { ...s.screen, visible: false } };
       // Any new situation stops a video on air; «Descans» may start the half-time videos.
       const base: ObsState = { ...s, ...hidden, situations: { ...s.situations, active: x.id }, videos: { ...s.videos, playing: null } };
       switch (x.id) {
@@ -81,8 +79,6 @@ export function SituationsControls({ actions }: { actions: Actions }) {
             videos: { ...s.videos, playing: items.length ? { id: uid('play'), at: now + VIDEO_LEAD_MS, items } : null },
           };
         }
-        case 'entrevista':
-          return { ...base, scoreboard: { ...s.scoreboard, visible: false }, lower: { ...s.lower, visible: false }, interview: { ...s.interview, visible: !!s.interview.name.trim(), id: uid('iv') } };
         case 'final': {
           // The final result, with scorers and cards of the match loaded on the scoreboard, big on screen.
           const sb = s.scoreboard;
@@ -98,25 +94,11 @@ export function SituationsControls({ actions }: { actions: Actions }) {
       }
     });
 
-    // Music on before the match, at half-time and at the end; off while playing or talking.
-    // At half-time with videos, the music waits until they are over (it would sound on top of them).
     const breakItems = x.id === 'descans' ? halftimeItems(st.videos) : [];
-    if (st.music.auto && music.canControl) {
-      const want = x.id === 'prepartit' || (x.id === 'descans' && !breakItems.length) || x.id === 'final';
-      if (want !== st.music.on) music.setOn(want).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Música: error.', 'error'));
-      if (breakItems.length) {
-        const playId = useObsStore.getState().state.videos.playing?.id;
-        window.setTimeout(() => {
-          const now2 = useObsStore.getState().state;
-          if (now2.situations.active === 'descans' && now2.videos.playing?.id === playId) music.setOn(true).catch(() => {});
-        }, VIDEO_LEAD_MS + totalSeconds(breakItems) * 1000 + 500);
-      }
-    }
     if (breakItems.length) toast(`Descans: sonen ${breakItems.length} ${breakItems.length === 1 ? 'vídeo' : 'vídeos'} i després la pantalla de descans.`, 'info');
     if (x.id === 'prepartit' && st.situations.active !== 'prepartit') autoNotify('start', useObsStore.getState().state);
     if (x.id === 'final' && st.situations.active !== 'final') autoNotify('final', useObsStore.getState().state);
     if (x.id === 'final' && (!st.scoreboard.home || !st.scoreboard.away)) toast('Tria els dos equips al marcador perquè surti el resultat final.', 'info');
-    if (x.id === 'entrevista' && !st.interview.name.trim()) toast('Escriu qui parla a «Mode entrevista» i el rètol sortirà.', 'info');
     const scene = sit.scenes[x.id];
     if (scene && canSwitch) goScene(scene, sit.transition);
     else if (sit.transition) actions.sting();
@@ -155,7 +137,7 @@ export function SituationsControls({ actions }: { actions: Actions }) {
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Cada botó canvia l’escena d’OBS amb la transició del logo i posa els gràfics que toquen (marcador, pantalla, entrevista…).</p>
+      <p className="mt-2 text-xs text-slate-500">Cada botó canvia l’escena d’OBS amb la transició del logo i posa els gràfics que toquen (marcador, pantalles, resultat final…).</p>
 
       <button className="mt-4 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white" onClick={() => setConfig((v) => !v)}>
         <ChevronDown size={14} className={cn('transition', config && 'rotate-180')} /> <Settings2 size={13} /> Escena d’OBS de cada situació

@@ -221,7 +221,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
       </div>
 
       <div className="mb-4 rounded-2xl border border-purple-400/30 bg-purple-400/[0.06] p-3">
-        <Toggle checked={ht.auto} onChange={(v) => setHt({ auto: v })} label="Descans automàtic" hint="En prémer «Descans» (Situacions del partit) sonen sols; després queda la pantalla de descans i entra la música." />
+        <Toggle checked={ht.auto} onChange={(v) => setHt({ auto: v })} label="Descans automàtic" hint="En prémer «Descans» (Situacions del partit) sonen sols; després queda la pantalla de descans." />
         {ht.auto && (
           <>
             <div className="mt-3 flex flex-wrap gap-1.5">

@@ -243,8 +243,6 @@ export function useObsActions(sync: boolean) {
         strip: { ...s.strip, visible: false },
         lower: { ...s.lower, visible: false },
         screen: { ...s.screen, visible: false },
-        replay: { visible: false },
-        interview: { ...s.interview, visible: false },
         videos: { ...s.videos, playing: null },
       })),
     [update],

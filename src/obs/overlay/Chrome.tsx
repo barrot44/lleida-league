@@ -8,7 +8,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { QrCode } from '@/components/ui/QrCode';
 import { EASE_OUT, GOLD_GRADIENT, PANEL_BG } from '@/obs/overlay/kit';
 
-/** Persistent "furniture" of the broadcast: lower third, ticker, brand bug, sponsors and replay tag. */
+/** Persistent "furniture" of the broadcast: lower third, ticker, brand bug, sponsors and the tag over the OBS videos. */
 
 /** `bottom`: distance to the bottom edge (it goes up when the ticker is on). */
 export function LowerThird({ lt, bottom }: { lt: ObsLowerThird; bottom: number }) {
@@ -158,15 +158,8 @@ export function SponsorBug({ items, seconds, top }: { items: ObsSponsorItem[]; s
   );
 }
 
-interface ReplayInfo {
-  label: string;
-  title: string;
-  index: number;
-  total: number;
-}
-
-export function ReplayTag({ info }: { info?: ReplayInfo | null }) {
-  const title = info?.title || 'Repetició';
+/** Gold frame, title and caption over a video played in OBS (the dice result videos). */
+export function VideoTag({ info }: { info: { label: string; title: string } }) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-0">
       <div className="absolute inset-0" style={{ boxShadow: 'inset 0 0 0 6px rgba(251,191,36,.85), inset 0 0 80px rgba(251,191,36,.25)' }} />
@@ -180,10 +173,9 @@ export function ReplayTag({ info }: { info?: ReplayInfo | null }) {
         <motion.span animate={{ rotate: -360 }} transition={{ repeat: Infinity, duration: 1.6, ease: 'linear' }} className="grid">
           <RotateCcw size={32} strokeWidth={3} />
         </motion.span>
-        <span className="whitespace-nowrap text-[34px] font-black uppercase tracking-[0.3em]">{title}</span>
-        {info && info.total > 1 && <span className="rounded-full bg-slate-950/85 px-3 py-0.5 text-[24px] font-black text-amber-300">{info.index}/{info.total}</span>}
+        <span className="whitespace-nowrap text-[34px] font-black uppercase tracking-[0.3em]">{info.title}</span>
       </motion.div>
-      {info?.label && (
+      {info.label && (
         <motion.div
           key={info.label}
           initial={{ x: -400, opacity: 0 }}

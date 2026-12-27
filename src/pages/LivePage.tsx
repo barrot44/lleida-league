@@ -97,7 +97,7 @@ export default function LivePage() {
   const team = (id: string) => teams.find((t) => t.id === id);
   const match = s?.scoreboard.matchId ? matches.find((m) => m.id === s.scoreboard.matchId) : undefined;
   const embed = s ? streamEmbed(s.stream.url) : null;
-  const goal = s?.flash?.kind === 'goal' && now - s.flash.at < 9000 ? s.flash : null;
+  const goal = s?.flash?.kind === 'goal' && now - s.flash.at < 8000 ? s.flash : null;
   const card = s && cardIsLive(s.cards.active, s.scoreboard.clock, now) ? s.cards.active : null;
   const cardDef = card ? s?.cards.deck.find((c) => c.id === card.cardId) : undefined;
 

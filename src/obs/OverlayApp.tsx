@@ -30,12 +30,12 @@ function useViewportScale() {
 /** Transparent page loaded by OBS as a "Browser" source (1920×1080). */
 export default function OverlayApp() {
   const [state, setState] = useState<ObsState>(defaultObsState);
-  const [fx, setFx] = useState<ExecFx>({ cover: false, replay: null });
+  const [fx, setFx] = useState<ExecFx>({ cover: false, video: null });
   const layers = useMemo(layersFromUrl, []);
   const scale = useViewportScale();
   const now = useNow(250);
 
-  // With the OBS address in the hash, this page also drives OBS (transitions, replays…).
+  // With the OBS address in the hash, this page also drives OBS (transitions, dice videos…).
   const executor = useMemo(() => {
     const cfg = execConfigFromHash();
     return cfg ? new ObsExecutor(cfg.url, cfg.password, (p) => setFx((f) => ({ ...f, ...p }))) : null;

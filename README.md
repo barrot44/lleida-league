@@ -166,15 +166,14 @@ Els administradors identificats sempre veuen la web (amb un avís groc) i `/admi
   (OBS → Eines → Configuració del servidor WebSocket).
 - `/obs?capes=marcador,rotul` dibuixa només algunes capes, per si vols separar-les en diverses fonts.
 
-### Realització: transicions, repeticions i jugades del partit
+### Realització: transicions i vídeos del dau
 
 Quan afegeixes la capa des de **Connexió amb OBS → «Afegeix la capa a l'escena actual»**, la capa rep l'adreça d'OBS al final de
 l'enllaç (`/obs#obs=…`, que mai surt de l'ordinador) i passa a **controlar OBS ella mateixa**. Així, des de qualsevol dispositiu (també el mòbil):
 
 - **Escenes amb la transició del logo**: dues fulles amb el logo tapen la pantalla, OBS canvia d'escena i s'obren.
-- **Repetició / Càmera lenta**: desa els últims segons amb el *buffer de repeticions* d'OBS (cal activar-lo a Configuració → Sortida),
-  crea sola l'escena «Lleida League · Repetició», la reprodueix amb el rètol «REPETICIÓ» i torna al directe.
-- **Jugades del partit**: cada repetició s'acumula en una llista (etiqueta editable i ⭐). El botó **Resum** les reprodueix seguides.
+- **Vídeos del dau**: si a «Dau del públic» hi ha un vídeo per a cada resultat, la capa el reprodueix en una escena pròpia
+  (la crea sola, «Lleida League · Repetició») i torna al directe.
 
 ### Votació de l'MVP del públic i QR
 
@@ -184,17 +183,13 @@ l'enllaç (`/obs#obs=…`, que mai surt de l'ordinador) i passa a **controlar OB
 - **QR a la cantonada** (Marca, QR i patrocinadors): porta a la web, a la votació, a la classificació o al calendari.
 - Cal executar el `supabase/schema.sql` actualitzat (taules `mvp_polls`, `mvp_votes` i la funció `mvp_tally`).
 
-### Situacions, música, entrevista i porra
+### Situacions i porra
 
 Cada apartat del panell es pot plegar (la fletxa del títol); el panell recorda quins tens oberts. El marcador ocupa tota
 l'amplada (local · rellotge · visitant) i el temps es pot corregir tocant-lo i escrivint-lo (p. ex. `12:34`).
 
-- **Situacions del partit**: Prepartit, Partit, Temps mort, Descans, Entrevista i Final. Cada botó canvia a l'escena d'OBS que hi
+- **Situacions del partit**: Prepartit, Partit, Temps mort, Descans i Final. Cada botó canvia a l'escena d'OBS que hi
   hagis assignat (amb la transició del logo) i posa els gràfics que toquen. Les escenes es trien a «Escena d'OBS de cada situació».
-- **Música**: OBS captura el so d'una sola app de l'ordinador (Spotify, Chrome amb YouTube, VLC…) amb una «Captura d'àudio
-  d'aplicació» (Windows 10/11). «Prepara la música a OBS» la crea a totes les escenes; després la fas sonar o l'apagues amb
-  una fosa, o deixes que ho facin les situacions (sona a Prepartit, Descans i Final).
-- **Mode entrevista**: rètol a baix al mig amb nom, càrrec i escut, la pregunta al costat i una franja de patrocinadors.
 - **Porra en directe**: preguntes ràpides (qui guanyarà, proper gol…) o la teva; es vota a `/vota` amb el mateix QR que l'MVP.
   Surt **sota el marcador** amb una línia i el % de cada resposta (o en gran amb QR). El jugador destacat també pot sortir
   sota el marcador. Les faltes acumulades són a sobre de cada equip.
@@ -211,7 +206,7 @@ a executar `supabase/schema.sql` el primer cop) o s'hi enganxa un enllaç direct
   tanda d'anuncis**, els anuncis. Amb anuncis surt «Publicitat · Tornem en 0:25» a la cantonada; entre un vídeo i el següent hi ha 0,8 s de negre.
   L'apartat és al final del panell.
 - **Descans automàtic**: activa'l a «Anuncis i vídeos» i tria què sona (només anuncis, tots o els marcats). En prémer
-  «Descans» a Situacions sonen sols, després queda la pantalla de descans i entra la música. Qualsevol altra situació els atura.
+  «Descans» a Situacions sonen sols i després queda la pantalla de descans. Qualsevol altra situació els atura.
 - La reproducció va pel rellotge: si es recarrega la capa a mig vídeo, continua pel mateix punt. «Neteja la pantalla» l'atura.
 - Perquè el so vagi al directe, a la font de navegador d'OBS marca **«Controla l'àudio mitjançant OBS»**.
 - Els vídeos promocionals es generen amb Remotion a `videos-promo/` (vegeu el seu README).

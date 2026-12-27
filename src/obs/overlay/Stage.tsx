@@ -4,7 +4,7 @@ import type { ObsLayerId, ObsState } from '@/obs/types';
 import type { ExecFx } from '@/obs/executor';
 import { Scorebug } from '@/obs/overlay/Scorebug';
 import { GOAL_CENTER, GOAL_SCALE, GoalFlash, SideFlash, flashActive } from '@/obs/overlay/Flash';
-import { BrandBug, LowerThird, QrCorner, ReplayTag, SponsorBug, TickerBar } from '@/obs/overlay/Chrome';
+import { BrandBug, LowerThird, QrCorner, SponsorBug, TickerBar, VideoTag } from '@/obs/overlay/Chrome';
 import { MainGraphic } from '@/obs/overlay/Graphics';
 import { FullScreen } from '@/obs/overlay/Screens';
 import { Stinger, useSting } from '@/obs/overlay/Stinger';
@@ -12,7 +12,6 @@ import { DICE_DURATION, DiceRoll } from '@/obs/overlay/DiceRoll';
 import { ActiveCardBug, CARD_REVEAL_MS, CardRequestAlert, CardReveal, REQUEST_CORNER, REQUEST_SCALE } from '@/obs/overlay/CardsLayer';
 import { cardIsLive } from '@/obs/cards';
 import { FitInside, boardMotion } from '@/obs/overlay/kit';
-import { InterviewLayer } from '@/obs/overlay/Interview';
 import { UnderBug } from '@/obs/overlay/UnderBug';
 import { VideoLayer } from '@/obs/overlay/VideoLayer';
 import { VersusEpic } from '@/obs/overlay/Versus';
@@ -54,7 +53,7 @@ interface Props {
   /** Layers to draw (`null` = all). */
   layers?: Set<ObsLayerId> | null;
   scale?: number;
-  /** Effects driven by the OBS executor of this page (logo transition, replay labels). */
+  /** Effects driven by the OBS executor of this page (logo transition, tag over the OBS videos). */
   fx?: ExecFx;
   /** The admin panel's copy: videos play muted. */
   preview?: boolean;
@@ -70,15 +69,13 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
   const main = state.main;
   const showMain = on('grafics') && main.visible && !!main.graphic && (!main.hideAt || now < main.hideAt);
   const lt = state.lower;
-  const iv = state.interview;
-  const showInterview = on('rotul') && iv.visible && !!iv.name.trim() && !fx?.replay;
-  const showLower = !showInterview && on('rotul') && lt.visible && !!lt.title.trim() && (!lt.hideAt || now < lt.hideAt) && !fx?.replay;
+  const showLower = on('rotul') && lt.visible && !!lt.title.trim() && (!lt.hideAt || now < lt.hideAt) && !fx?.video;
   const showTicker = on('barra') && state.ticker.visible && state.ticker.items.some((s) => s.trim());
   const showBrand = on('marca') && state.brand.visible;
   const showSponsors = on('marca') && state.sponsors.visible && state.sponsors.items.length > 0;
   const showQr = on('marca') && state.qr.visible && !!state.qr.url && !(main.visible && main.graphic?.kind === 'poll');
   const showScreen = on('pantalles') && state.screen.visible;
-  const showReplay = on('marcador') && (state.replay.visible || !!fx?.replay);
+  const videoTag = on('marcador') ? fx?.video : null;
   const covered = on('pantalles') && (sting || !!fx?.cover);
   const dice = state.dice.last;
   const showDice = on('avisos') && !!dice && now - dice.at >= -2000 && now - dice.at < DICE_DURATION;
@@ -120,7 +117,7 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
       <Sized k={k.patrocinadors} at={[STAGE_W - SIDE, sponsorTop]}>
         <AnimatePresence>{showSponsors && <SponsorBug key="sponsors" items={state.sponsors.items} seconds={state.sponsors.seconds} top={sponsorTop} />}</AnimatePresence>
       </Sized>
-      <AnimatePresence>{showReplay && <ReplayTag key="replay" info={fx?.replay} />}</AnimatePresence>
+      <AnimatePresence>{videoTag && <VideoTag key="video-tag" info={videoTag} />}</AnimatePresence>
 
       <AnimatePresence mode="wait">
         {showMain && main.graphic?.kind === 'preview' && main.graphic.style === 'epic' ? (
@@ -138,9 +135,6 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
 
       <Sized k={k.rotul} at={[96, STAGE_H - lowerBottom]}>
         <AnimatePresence>{showLower && <LowerThird key={lt.id} lt={lt} bottom={lowerBottom} />}</AnimatePresence>
-      </Sized>
-      <Sized k={k.entrevista} fill>
-        <AnimatePresence>{showInterview && <InterviewLayer key={iv.id} iv={iv} sponsors={state.sponsors.items} lift={tickerH / k.entrevista} />}</AnimatePresence>
       </Sized>
       <Sized k={k.qr} at={[STAGE_W - SIDE, STAGE_H - qrBottom]}>
         <AnimatePresence>{showQr && <QrCorner key={`qr-${state.qr.url}-${state.qr.compact ? 'c' : 'f'}`} url={state.qr.url} label={state.qr.label} bottom={qrBottom} compact={state.qr.compact} />}</AnimatePresence>
