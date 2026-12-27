@@ -55,6 +55,62 @@ export function FitInside({ children, className }: { children: ReactNode; classN
   );
 }
 
+interface FitLineProps {
+  text: string;
+  /** Shown instead of `text` when `text` is wider than `max` (e.g. only the first name). */
+  fallback?: string;
+  /** Widest the line may be, in stage px. */
+  max: number;
+  align?: 'left' | 'right';
+  /** Font size and weight go here, on the box. */
+  className?: string;
+  style?: CSSProperties;
+  /** Paint of the visible text itself (gradient text, shadows). */
+  textStyle?: CSSProperties;
+}
+
+/** One line of text that is never cut: too wide for `max` → `fallback` (when given), and whatever is shown
+ *  shrinks to fit. Measured with hidden copies, so it also corrects itself once the web font has loaded. */
+export function FitLine({ text, fallback, max, align = 'left', className, style, textStyle }: FitLineProps) {
+  const full = useRef<HTMLSpanElement>(null);
+  const alt = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState({ alt: false, k: 1 });
+  const hasAlt = !!fallback && fallback !== text;
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const fw = full.current?.offsetWidth ?? 0;
+      const useAlt = hasAlt && fw > max;
+      const w = useAlt ? (alt.current?.offsetWidth ?? fw) : fw;
+      const k = w > max ? max / w : 1;
+      setFit((prev) => (prev.alt === useAlt && Math.abs(prev.k - k) < 0.002 ? prev : { alt: useAlt, k }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (full.current) ro.observe(full.current);
+    if (alt.current) ro.observe(alt.current);
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [text, fallback, hasAlt, max]);
+
+  const probe = 'pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap';
+  return (
+    <span className={cn('relative inline-flex whitespace-nowrap', align === 'right' ? 'justify-end' : 'justify-start', className)} style={{ maxWidth: max, ...style }}>
+      <span ref={full} aria-hidden className={probe}>
+        {text}
+      </span>
+      {hasAlt && (
+        <span ref={alt} aria-hidden className={probe}>
+          {fallback}
+        </span>
+      )}
+      <span className="shrink-0" style={{ ...textStyle, transform: fit.k < 1 ? `scale(${fit.k})` : undefined, transformOrigin: align === 'right' ? 'right center' : 'left center' }}>
+        {fit.alt ? fallback : text}
+      </span>
+    </span>
+  );
+}
+
 const FORM_LABEL = { W: 'V', D: 'E', L: 'D' } as const;
 const FORM_COLOR = { W: '#10B981', D: '#64748B', L: '#EF4444' } as const;
 

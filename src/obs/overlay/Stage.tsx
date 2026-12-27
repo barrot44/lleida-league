@@ -9,7 +9,7 @@ import { MainGraphic } from '@/obs/overlay/Graphics';
 import { FullScreen } from '@/obs/overlay/Screens';
 import { Stinger, useSting } from '@/obs/overlay/Stinger';
 import { DICE_DURATION, DiceRoll } from '@/obs/overlay/DiceRoll';
-import { ActiveCardBug, CARD_REVEAL_MS, CardRequestAlert, CardReveal, REQUEST_CORNER, REQUEST_SCALE } from '@/obs/overlay/CardsLayer';
+import { ActiveCardBug, CARD_REVEAL_MS, CardRequestAlert, CardReveal, REQUEST_SCALE } from '@/obs/overlay/CardsLayer';
 import { cardIsLive } from '@/obs/cards';
 import { FitInside, boardMotion } from '@/obs/overlay/kit';
 import { UnderBug } from '@/obs/overlay/UnderBug';
@@ -44,6 +44,7 @@ function Sized({ k, at, fill, children }: { k: number; at?: [number, number]; fi
 /** Heights of the elements others make room for, at size 1 (the scoreboard includes the fouls row and the gap under it). */
 const SCORE_H = 118;
 const BRAND_H = 72;
+const SPONSOR_H = 138;
 const TICKER_H = 64;
 const SIDE = 56;
 
@@ -99,6 +100,8 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
   const mainTop = showScore ? 24 + (SCORE_H + 8) * k.marcador : 60;
   const mainBottom = showTicker ? tickerH + 32 : 50;
   const sponsorTop = showBrand ? 44 + BRAND_H * k.marca : 44;
+  // The card request goes under the brand and the sponsors (whichever are on screen), not over them.
+  const requestTop = showSponsors ? sponsorTop + SPONSOR_H * k.patrocinadors + 20 : showBrand ? sponsorTop + 20 : 44;
   const lowerBottom = showTicker ? tickerH + 56 : 76;
   const qrBottom = showTicker ? tickerH + 28 : 48;
 
@@ -150,8 +153,8 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
           <AnimatePresence mode="popLayout">{flash && flash.kind !== 'goal' && <SideFlash key={flash.id} f={flash} />}</AnimatePresence>
         </div>
       </Sized>
-      <Sized k={REQUEST_SCALE * k.demana} at={REQUEST_CORNER}>
-        <AnimatePresence>{showRequest && cards.request && <CardRequestAlert key={cards.request.id} team={cards.request.team} />}</AnimatePresence>
+      <Sized k={REQUEST_SCALE * k.demana} at={[STAGE_W - SIDE, requestTop]}>
+        <AnimatePresence>{showRequest && cards.request && <CardRequestAlert key={cards.request.id} team={cards.request.team} top={requestTop} />}</AnimatePresence>
       </Sized>
       <Sized k={GOAL_SCALE * k.gol} at={GOAL_CENTER}>
         <AnimatePresence>{flash?.kind === 'goal' && <GoalFlash key={flash.id} f={flash} />}</AnimatePresence>

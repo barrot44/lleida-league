@@ -21,7 +21,8 @@ import { SizeControls } from '@/components/admin/obs/SizeControls';
 import { YoutubeTitles } from '@/components/admin/YoutubeTitles';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useObsActions, useSyncSetting } from '@/components/admin/obs/useObsActions';
-import { cn } from '@/lib/utils';
+import { cn, toISODate } from '@/lib/utils';
+import type { Match } from '@/types';
 
 function StatusChip() {
   const { readStatus, readDetail, writeStatus, writeError } = useObsStore();
@@ -249,7 +250,6 @@ export function ObsStudio() {
       </div>
 
       <ScoreboardControls actions={actions} sync={sync} setSync={setSync} />
-      <LiveYoutubeTitles />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6 xl:sticky xl:top-24">
@@ -271,15 +271,26 @@ export function ObsStudio() {
           <VideoControls actions={actions} />
         </div>
       </div>
+
+      <LiveYoutubeTitles />
     </div>
     </SectionFoldContext.Provider>
   );
 }
 
-/** Titles for the YouTube stream of the match on the scoreboard (only when it is linked to a league match). */
+/** YouTube titles, at the very end of the studio: the match on the scoreboard, then every match of the next day with games. */
 function LiveYoutubeTitles() {
   const matchId = useObsStore((s) => s.state.scoreboard.matchId);
-  const match = useLeagueStore((s) => s.matches.find((m) => m.id === matchId));
-  if (!match) return null;
-  return <YoutubeTitles match={match} className="card !p-5" />;
+  const matches = useLeagueStore((s) => s.matches);
+  const list = useMemo(() => {
+    const today = toISODate(new Date());
+    const when = (m: Match) => `${m.date} ${m.time}`;
+    const live = matches.filter((m) => m.status === 'live');
+    const upcoming = matches.filter((m) => m.status === 'scheduled' && m.date >= today).sort((a, b) => when(a).localeCompare(when(b)));
+    const nextDay = upcoming[0]?.date;
+    const current = matches.find((m) => m.id === matchId);
+    const all = [...(current ? [current] : []), ...live, ...upcoming.filter((m) => m.date === nextDay)];
+    return all.filter((m, i) => all.findIndex((x) => x.id === m.id) === i);
+  }, [matches, matchId]);
+  return <YoutubeTitles matches={list} currentId={matchId ?? undefined} className="card !p-5" />;
 }

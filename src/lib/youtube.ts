@@ -1,8 +1,8 @@
 import type { Match, Player, Team } from '@/types';
 import { CATEGORY_BY_ID, SITE } from '@/config/site';
-import { formatDateLong } from '@/lib/utils';
 
-/** Ready-to-paste YouTube titles and description for a match (stream, highlights, goals, MVP, short). */
+/** Ready-to-paste YouTube text: the title of each live stream, one description for all of them,
+ *  and video titles per match (summary, goals, MVP…) used to name the videos of the website. */
 
 export const YT_TITLE_MAX = 100;
 const PUBLIC_URL = 'https://www.lleidaleague.com';
@@ -15,7 +15,6 @@ export interface YtTitle {
 
 /** «Junior League · Infantil» → «Junior League Infantil». */
 const catName = (m: Pick<Match, 'category'>) => CATEGORY_BY_ID[m.category].label.replace(' · ', ' ');
-const hashtag = (s: string) => `#${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '')}`;
 
 /** Full team names when they fit, the three-letter codes when they do not. */
 function fit(make: (home: string, away: string) => string, home?: Team, away?: Team) {
@@ -45,26 +44,27 @@ export function youtubeTitles(m: Match, teams: Team[], players: Player[]): YtTit
   return list;
 }
 
-export function youtubeDescription(m: Match, teams: Team[], players: Player[]): string {
+/** Title of the YouTube live stream of a match: «🔴 DIRECTE · Home vs Away · Jornada 3 · Junior League Cadet». */
+export function youtubeLiveTitle(m: Match, teams: Team[]): string {
   const home = teams.find((t) => t.id === m.homeTeamId);
   const away = teams.find((t) => t.id === m.awayTeamId);
-  const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? '';
-  const played = m.status !== 'scheduled' && m.homeScore != null && m.awayScore != null;
-  const mvp = m.mvpPlayerId ? players.find((p) => p.id === m.mvpPlayerId) : undefined;
-  const goals = [...m.events]
-    .filter((e) => e.type === 'goal' || e.type === 'own_goal')
-    .sort((a, b) => a.minute - b.minute)
-    .map((e) => `${e.minute}' ${e.playerName}${e.type === 'own_goal' ? ' (pp)' : ''} · ${teamName(e.teamId)}`);
-  const lines = [
-    `${played ? '⚽' : '🔴'} ${home?.name ?? 'Local'} ${played ? `${m.homeScore}-${m.awayScore}` : 'vs'} ${away?.name ?? 'Visitant'} · Jornada ${m.matchday} · ${catName(m)}`,
-    `📅 ${formatDateLong(m.date)}${m.time ? ` · ${m.time}` : ''}${m.venue ? ` · 📍 ${m.venue}` : ''}`,
+  return fit((h, a) => `🔴 DIRECTE · ${h} vs ${a} · Jornada ${m.matchday} · ${catName(m)}`, home, away);
+}
+
+/** One description for every live stream: how to vote for the MVP (the QR on screen or the link) and where to follow the league. */
+export function youtubeLiveDescription(): string {
+  return [
+    `🔴 ${SITE.name} en directe · Futbol sala a Lleida`,
     '',
-    ...(goals.length ? ['Gols:', ...goals, ''] : []),
-    ...(mvp ? [`🏆 MVP: ${mvp.name}`, ''] : []),
+    '🏆 Vota l’MVP del partit!',
+    `Escaneja el QR que surt a la pantalla o entra a ${PUBLIC_URL}/vota`,
+    '',
+    `⚽ Marcador i gols en directe: ${PUBLIC_URL}/directe`,
     `📊 Classificació, resultats i estadístiques: ${PUBLIC_URL}/classificacio`,
+    `📅 Calendari i resultats: ${PUBLIC_URL}/calendari`,
+    '',
     ...SITE.socials.filter((s) => s.id !== 'youtube').map((s) => `📲 ${s.label}: ${s.url}`),
     '',
-    [...SITE.hashtags, '#FutbolSala', hashtag(catName(m)), home && hashtag(home.name), away && hashtag(away.name)].filter(Boolean).join(' '),
-  ];
-  return lines.join('\n');
+    [...SITE.hashtags, '#FutbolSala', '#Directe'].join(' '),
+  ].join('\n');
 }

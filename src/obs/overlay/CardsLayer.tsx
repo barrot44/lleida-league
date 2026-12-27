@@ -4,7 +4,7 @@ import type { ObsActiveCard, ObsCardDef, ObsClock, ObsTeam } from '@/obs/types';
 import { cardIcon, cardRemaining, mmss } from '@/obs/cards';
 import { Logo } from '@/components/ui/Logo';
 import { TeamCrest } from '@/components/ui/TeamCrest';
-import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha } from '@/obs/overlay/kit';
+import { EASE_OUT, FitLine, GOLD_GRADIENT, PANEL_BG, alpha } from '@/obs/overlay/kit';
 
 /** How long the shuffle + reveal stays on screen (ms). */
 export const CARD_REVEAL_MS = 13_000;
@@ -101,18 +101,18 @@ export function CardFront({ card, team, w = CW }: { card: ObsCardDef; team: ObsT
 
 // ───────────────────────── 1) a team asks for a card ─────────────────────────
 
-/** The alert is drawn at 940 px wide and shown at this size (100 % on the «Demana carta» slider), from its top-right corner. */
+/** The alert is drawn up to 940 px wide and shown at this size (100 % on the «Demana carta» slider), from its top-right
+ *  corner. The stage puts it under the brand and sponsor bugs (`top`), never on top of them. */
 export const REQUEST_SCALE = 0.7;
-export const REQUEST_CORNER: [number, number] = [1920 - 56, 150];
 
-export function CardRequestAlert({ team }: { team: ObsTeam }) {
+export function CardRequestAlert({ team, top }: { team: ObsTeam; top: number }) {
   return (
     <motion.div
       initial={{ y: -220, opacity: 0 }}
       animate={{ y: 0, opacity: 1, transition: { type: 'spring', damping: 16, stiffness: 160 } }}
       exit={{ y: -220, opacity: 0, transition: { duration: 0.35 } }}
-      className="absolute right-[56px] top-[150px] flex w-[940px] items-center gap-7 rounded-[28px] border-2 border-amber-400/70 px-8 py-5 font-display"
-      style={{ background: PANEL_BG }}
+      className="absolute right-[56px] flex max-w-[940px] items-center gap-7 rounded-[28px] border-2 border-amber-400/70 px-8 py-5 font-display"
+      style={{ top, background: PANEL_BG }}
     >
       <motion.span
         aria-hidden
@@ -123,10 +123,12 @@ export function CardRequestAlert({ team }: { team: ObsTeam }) {
       <motion.div className="relative shrink-0" animate={{ rotate: [-8, 8, -8], y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}>
         <CardBack w={92} h={132} />
       </motion.div>
-      <div className="relative min-w-0 flex-1 leading-none">
-        <p className="text-[22px] font-black uppercase tracking-[0.32em] text-amber-300">🃏 Carta demanada</p>
-        <p className="mt-3 flex items-center gap-4 truncate text-[54px] font-black uppercase text-white">
-          <TeamCrest team={team} size={58} /> {team.name}
+      <div className="relative min-w-0 leading-none">
+        <p className="text-[22px] font-black uppercase tracking-[0.32em] text-amber-300">Carta demanada</p>
+        {/* Long team names shrink to fit instead of being cut. */}
+        <p className="mt-3 flex items-center gap-4 text-[54px] font-black uppercase text-white">
+          <TeamCrest team={team} size={58} className="shrink-0" />
+          <FitLine text={team.name} max={660} />
         </p>
         <p className="mt-2 text-[24px] font-bold uppercase tracking-[0.14em] text-slate-300">Ha demanat una carta de poder</p>
       </div>

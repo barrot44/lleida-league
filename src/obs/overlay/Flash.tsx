@@ -4,7 +4,7 @@ import type { ObsFlash } from '@/obs/types';
 import { POSITION_LABEL } from '@/config/site';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
-import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
+import { EASE_OUT, FitLine, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
 import { dorsalLabel } from '@/lib/utils';
 
 /** How long each one-shot animation stays on screen (ms). */
@@ -16,6 +16,11 @@ export const flashActive = (f: ObsFlash | null, now: number): f is ObsFlash => !
  *  smaller than the old edge-to-edge band, bigger than the card / foul notices. Scaled around its centre. */
 export const GOAL_SCALE = 0.68;
 export const GOAL_CENTER: [number, number] = [960, 710];
+
+/** Room for «Gooool!» and for the scorer's name, side by side on the band, so they never run into each other. */
+const TITLE_MAX = 660;
+const NAME_MAX = 560;
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /** Big goal celebration band across the screen. */
 export function GoalFlash({ f }: { f: ObsFlash }) {
@@ -52,12 +57,13 @@ export function GoalFlash({ f }: { f: ObsFlash }) {
         className="absolute left-[110px] top-[40px] flex items-center gap-8"
       >
         <TeamCrest team={f.team} size={190} />
-        <span
-          className="whitespace-nowrap font-black uppercase italic leading-none"
-          style={{ ...goldText, fontSize: f.ownGoal ? 130 : 210, filter: 'drop-shadow(0 8px 0 rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba(251,191,36,.6))' }}
-        >
-          {title}
-        </span>
+        <FitLine
+          text={title}
+          max={f.player ? TITLE_MAX : 1300}
+          className="font-black uppercase italic leading-none"
+          style={{ fontSize: f.ownGoal ? 130 : 210 }}
+          textStyle={{ ...goldText, filter: 'drop-shadow(0 8px 0 rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba(251,191,36,.6))' }}
+        />
       </motion.div>
 
       {/* Scorer */}
@@ -72,7 +78,10 @@ export function GoalFlash({ f }: { f: ObsFlash }) {
             <p className="text-[24px] font-bold uppercase tracking-[0.3em] text-amber-300">
               {f.minute ? `Minut ${f.minute}’` : 'Golejador'}
             </p>
-            <p className="mt-2 max-w-[620px] truncate text-[68px] font-black uppercase text-white">{f.player.name}</p>
+            {/* Too long for the band → only the first name (never cut with «…»). */}
+            <p className="mt-2 text-[68px] font-black uppercase text-white">
+              <FitLine text={f.player.name} fallback={firstName(f.player.name)} max={NAME_MAX} align="right" />
+            </p>
             <p className="mt-2 text-[26px] font-bold uppercase tracking-[0.18em] text-slate-300">
               #{dorsalLabel(f.player.dorsal)} · {POSITION_LABEL[f.player.position]} · {f.team.shortName}
             </p>
@@ -141,7 +150,9 @@ export function SideFlash({ f }: { f: ObsFlash }) {
           {title}
           {f.minute ? ` · ${f.minute}’` : ''}
         </p>
-        <p className="mt-2 max-w-[520px] truncate text-[44px] font-black uppercase text-white">{f.player ? f.player.name : f.team.name}</p>
+        <p className="mt-2 text-[44px] font-black uppercase text-white">
+          <FitLine text={f.player ? f.player.name : f.team.name} fallback={f.player ? firstName(f.player.name) : undefined} max={520} />
+        </p>
         <p className="mt-1.5 flex items-center gap-2 text-[20px] font-bold uppercase tracking-[0.16em] text-slate-300">
           {f.player && <TeamCrest team={f.team} size={22} />}
           {f.player ? `#${dorsalLabel(f.player.dorsal)} · ${f.team.name}` : 'Un minut d’aturada'}

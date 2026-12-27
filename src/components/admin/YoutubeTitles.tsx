@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Check, Copy, SquarePlay } from 'lucide-react';
 import type { Match } from '@/types';
+import { CATEGORY_BY_ID } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
-import { YT_TITLE_MAX, youtubeDescription, youtubeTitles } from '@/lib/youtube';
+import { YT_TITLE_MAX, youtubeLiveDescription, youtubeLiveTitle } from '@/lib/youtube';
 import { cn } from '@/lib/utils';
+
+/** «2026-12-28» → «28/12». */
+const dayMonth = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 
 async function copyText(text: string) {
   try {
@@ -24,13 +28,18 @@ async function copyText(text: string) {
   }
 }
 
-/** Titles (and a description) for the YouTube channel, made from this match. One click copies. */
-export function YoutubeTitles({ match, className }: { match: Match; className?: string }) {
+interface Props {
+  matches: Match[];
+  /** The match on the scoreboard right now, marked in the list. */
+  currentId?: string;
+  className?: string;
+}
+
+/** The title of the YouTube live of each match (one click copies) and one description, the same for every live. */
+export function YoutubeTitles({ matches, currentId, className }: Props) {
   const teams = useLeagueStore((s) => s.teams);
-  const players = useLeagueStore((s) => s.players);
   const toast = useUiStore((s) => s.toast);
   const [copied, setCopied] = useState<string | null>(null);
-  const titles = youtubeTitles(match, teams, players);
 
   const copy = async (key: string, text: string) => {
     if (await copyText(text)) {
@@ -41,29 +50,45 @@ export function YoutubeTitles({ match, className }: { match: Match; className?: 
   };
 
   return (
-    <section className={cn('rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4', className)}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section className={cn('rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4', className)} data-yt-titles>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-lg">
           <SquarePlay size={18} className="text-red-500" /> Títols per a YouTube
         </h3>
-        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => void copy('desc', youtubeDescription(match, teams, players))}>
+        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => void copy('desc', youtubeLiveDescription())}>
           {copied === 'desc' ? <Check size={14} /> : <Copy size={14} />} Copia la descripció
         </button>
       </div>
-      <ul className="space-y-1.5">
-        {titles.map((t) => (
-          <li key={t.id} className="flex items-center gap-2 rounded-xl bg-black/20 py-1.5 pl-3 pr-1.5">
-            <span className="w-24 shrink-0 text-[10px] font-black uppercase tracking-widest text-slate-500">{t.label}</span>
-            <span className="min-w-0 flex-1 select-all truncate text-sm text-white" title={t.title}>
-              {t.title}
-            </span>
-            <span className={cn('shrink-0 text-[10px] tabular-nums', t.title.length > YT_TITLE_MAX - 10 ? 'text-amber-300' : 'text-slate-600')}>{t.title.length}</span>
-            <button type="button" className="btn-ghost shrink-0 !p-2" aria-label={`Copia el títol: ${t.label}`} onClick={() => void copy(t.id, t.title)}>
-              {copied === t.id ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-3 text-xs text-slate-500">
+        Un títol per a cada directe. La descripció és la mateixa per a tots: diu que l’MVP es vota amb el QR de la pantalla o amb l’enllaç.
+      </p>
+      {matches.length === 0 ? (
+        <p className="rounded-xl bg-black/20 px-3 py-3 text-sm text-slate-500">No hi ha cap partit pendent. Quan n’hi hagi de programats, aquí sortirà el títol de cada directe.</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {matches.map((m) => {
+            const title = youtubeLiveTitle(m, teams);
+            const key = `live-${m.id}`;
+            return (
+              <li key={m.id} className={cn('flex items-center gap-2 rounded-xl bg-black/20 py-1.5 pl-3 pr-1.5', m.id === currentId && 'ring-1 ring-red-500/50')}>
+                <span className="w-24 shrink-0 leading-tight">
+                  <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">{CATEGORY_BY_ID[m.category].short}</span>
+                  <span className={cn('block text-[10px] font-bold', m.id === currentId ? 'text-red-400' : 'text-slate-600')}>
+                    {m.id === currentId ? 'Al marcador' : [dayMonth(m.date), m.time].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1 select-all truncate text-sm text-white" title={title}>
+                  {title}
+                </span>
+                <span className={cn('shrink-0 text-[10px] tabular-nums', title.length > YT_TITLE_MAX - 10 ? 'text-amber-300' : 'text-slate-600')}>{title.length}</span>
+                <button type="button" className="btn-ghost shrink-0 !p-2" aria-label={`Copia el títol del directe ${title}`} onClick={() => void copy(key, title)}>
+                  {copied === key ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

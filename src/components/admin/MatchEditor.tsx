@@ -337,7 +337,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
           </Field>
         )}
 
-        <YoutubeTitles match={draft} />
+        <YoutubeTitles matches={[draft]} />
 
         <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-5">
           <button className="btn-ghost" onClick={onClose}>
