@@ -101,6 +101,10 @@ export function CardFront({ card, team, w = CW }: { card: ObsCardDef; team: ObsT
 
 // ───────────────────────── 1) a team asks for a card ─────────────────────────
 
+/** The alert is drawn at 940 px wide and shown at this size (100 % on the «Demana carta» slider), from its top-right corner. */
+export const REQUEST_SCALE = 0.7;
+export const REQUEST_CORNER: [number, number] = [1920 - 56, 150];
+
 export function CardRequestAlert({ team }: { team: ObsTeam }) {
   return (
     <motion.div

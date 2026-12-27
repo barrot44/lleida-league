@@ -377,6 +377,7 @@ export const OBS_SIZES = [
   { id: 'barra', label: 'Barra inferior', hint: 'Sempre d’ample a ample' },
   { id: 'grafics', label: 'Gràfics centrals', hint: 'Creix des del centre' },
   { id: 'gol', label: 'Animació de gol', hint: 'Creix des del centre (a 150 % és l’antiga, d’ample a ample)' },
+  { id: 'demana', label: 'Demana carta', hint: 'Avís «Carta demanada», creix des de dalt a la dreta (a 140 % és l’antic)' },
 ] as const;
 
 export type ObsSizeId = (typeof OBS_SIZES)[number]['id'];
