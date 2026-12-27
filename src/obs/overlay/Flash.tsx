@@ -8,7 +8,7 @@ import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overla
 import { dorsalLabel } from '@/lib/utils';
 
 /** How long each one-shot animation stays on screen (ms). */
-export const FLASH_DURATION: Record<ObsFlash['kind'], number> = { goal: 6500, yellow_card: 6000, red_card: 6000, timeout: 6000 };
+export const FLASH_DURATION: Record<ObsFlash['kind'], number> = { goal: 5500, yellow_card: 6000, red_card: 6000, timeout: 6000 };
 
 export const flashActive = (f: ObsFlash | null, now: number): f is ObsFlash => !!f && now - f.at >= -2000 && now - f.at < FLASH_DURATION[f.kind];
 

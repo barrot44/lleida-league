@@ -10,7 +10,6 @@ import { ScoreboardControls } from '@/components/admin/obs/ScoreboardControls';
 import { GraphicsControls } from '@/components/admin/obs/GraphicsControls';
 import { BrandControls, LowerThirdControls, ScreenControls, TickerControls } from '@/components/admin/obs/ExtrasControls';
 import { ObsConnection } from '@/components/admin/obs/ObsConnection';
-import { ProductionControls } from '@/components/admin/obs/ProductionControls';
 import { MvpPollControls } from '@/components/admin/obs/MvpPollControls';
 import { DiceControls } from '@/components/admin/obs/DiceControls';
 import { PowerCardsControls } from '@/components/admin/obs/PowerCardsControls';
@@ -261,7 +260,6 @@ export function ObsStudio() {
           <SituationsControls actions={actions} />
           <PowerCardsControls actions={actions} />
           <DiceControls actions={actions} />
-          <ProductionControls actions={actions} />
           <GraphicsControls actions={actions} />
           <PredictionControls actions={actions} />
           <MvpPollControls actions={actions} />

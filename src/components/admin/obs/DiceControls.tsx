@@ -85,7 +85,7 @@ export function DiceControls({ actions }: { actions: Actions }) {
       </button>
       {showVideos && (
         <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-pitch/50 p-3">
-          <Toggle checked={dice.playVideo} onChange={(v) => setDice({ playVideo: v })} label="Després de l’animació, reprodueix el vídeo del resultat a OBS" hint="Cal que la capa controli OBS (targeta «Realització»)." />
+          <Toggle checked={dice.playVideo} onChange={(v) => setDice({ playVideo: v })} label="Després de l’animació, reprodueix el vídeo del resultat a OBS" hint="Cal que la capa controli OBS («Connexió amb OBS» → «Afegeix la capa a l’escena actual»)." />
           {[1, 2, 3, 4].map((r) => (
             <label key={r} className="flex items-center gap-2">
               <Film size={14} className="shrink-0 text-slate-500" />

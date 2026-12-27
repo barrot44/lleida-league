@@ -166,12 +166,12 @@ Els administradors identificats sempre veuen la web (amb un avís groc) i `/admi
   (OBS → Eines → Configuració del servidor WebSocket).
 - `/obs?capes=marcador,rotul` dibuixa només algunes capes, per si vols separar-les en diverses fonts.
 
-### Realització: transicions i vídeos del dau
+### La capa controla OBS: transicions i vídeos del dau
 
 Quan afegeixes la capa des de **Connexió amb OBS → «Afegeix la capa a l'escena actual»**, la capa rep l'adreça d'OBS al final de
 l'enllaç (`/obs#obs=…`, que mai surt de l'ordinador) i passa a **controlar OBS ella mateixa**. Així, des de qualsevol dispositiu (també el mòbil):
 
-- **Escenes amb la transició del logo**: dues fulles amb el logo tapen la pantalla, OBS canvia d'escena i s'obren.
+- **Escenes amb la transició del logo** (des de «Situacions del partit»): dues fulles amb el logo tapen la pantalla, OBS canvia d'escena i s'obren.
 - **Vídeos del dau**: si a «Dau del públic» hi ha un vídeo per a cada resultat, la capa el reprodueix en una escena pròpia
   (la crea sola, «Lleida League · Repetició») i torna al directe.
 
