@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { ObsLayerId, ObsState } from '@/obs/types';
 import type { ExecFx } from '@/obs/executor';
 import { Scorebug } from '@/obs/overlay/Scorebug';
-import { GoalFlash, SideFlash, flashActive } from '@/obs/overlay/Flash';
+import { GOAL_CENTER, GOAL_SCALE, GoalFlash, SideFlash, flashActive } from '@/obs/overlay/Flash';
 import { BrandBug, LowerThird, QrCorner, ReplayTag, SponsorBug, TickerBar } from '@/obs/overlay/Chrome';
 import { MainGraphic } from '@/obs/overlay/Graphics';
 import { FullScreen } from '@/obs/overlay/Screens';
@@ -157,7 +157,9 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
         </div>
       </Sized>
       <AnimatePresence>{showRequest && cards.request && <CardRequestAlert key={cards.request.id} team={cards.request.team} />}</AnimatePresence>
-      <AnimatePresence>{flash?.kind === 'goal' && <GoalFlash key={flash.id} f={flash} />}</AnimatePresence>
+      <Sized k={GOAL_SCALE * k.gol} at={GOAL_CENTER}>
+        <AnimatePresence>{flash?.kind === 'goal' && <GoalFlash key={flash.id} f={flash} />}</AnimatePresence>
+      </Sized>
       <AnimatePresence>{showReveal && drawDef && cards.draw && <CardReveal key={cards.draw.id} card={drawDef} team={cards.draw.team} />}</AnimatePresence>
       <AnimatePresence>{showDice && dice && <DiceRoll key={dice.id} face={dice.face} result={dice.result} />}</AnimatePresence>
 

@@ -12,6 +12,11 @@ export const FLASH_DURATION: Record<ObsFlash['kind'], number> = { goal: 7500, ye
 
 export const flashActive = (f: ObsFlash | null, now: number): f is ObsFlash => !!f && now - f.at >= -2000 && now - f.at < FLASH_DURATION[f.kind];
 
+/** The goal band is drawn at full width and shown at this size (100 % on the «Animació de gol» slider):
+ *  smaller than the old edge-to-edge band, bigger than the card / foul notices. Scaled around its centre. */
+export const GOAL_SCALE = 0.68;
+export const GOAL_CENTER: [number, number] = [960, 710];
+
 /** Big goal celebration band across the screen. */
 export function GoalFlash({ f }: { f: ObsFlash }) {
   const color = f.team.primaryColor;
