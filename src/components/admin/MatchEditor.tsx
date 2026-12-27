@@ -226,6 +226,7 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
             {mismatch && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-200">
                 Els gols registrats donen {implied.home}-{implied.away}.
+                {implied.home + implied.away < (draft.homeScore ?? 0) + (draft.awayScore ?? 0) && ' Si hi va haver un gol doble, prem «×2» al costat d’aquell gol.'}
                 <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => patch({ homeScore: implied.home, awayScore: implied.away })}>
                   <RefreshCw size={13} /> Sincronitza el marcador
                 </button>
@@ -288,9 +289,24 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
                         )}
                       </select>
                       <span className="hidden text-xs text-slate-500 sm:block">{e.type === 'own_goal' ? 'El gol compta per al rival' : ''}</span>
-                      <button className="btn-danger !p-2.5" aria-label="Elimina l’esdeveniment" onClick={() => patch({ events: draft.events.filter((x) => x.id !== e.id) })}>
-                        <Trash2 size={15} />
-                      </button>
+                      <div className="flex gap-1.5">
+                        {(e.type === 'goal' || e.type === 'own_goal') && (
+                          <button
+                            className="btn-ghost !px-2.5 !py-2 text-xs font-black"
+                            aria-label="Gol doble: suma-li un altre gol"
+                            title="Gol doble: suma-li un altre gol al mateix minut"
+                            onClick={() => {
+                              const i = draft.events.findIndex((x) => x.id === e.id);
+                              patch({ events: [...draft.events.slice(0, i + 1), { ...e, id: uid('e') }, ...draft.events.slice(i + 1)] });
+                            }}
+                          >
+                            ×2
+                          </button>
+                        )}
+                        <button className="btn-danger !p-2.5" aria-label="Elimina l’esdeveniment" onClick={() => patch({ events: draft.events.filter((x) => x.id !== e.id) })}>
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </li>
                   );
                 })}

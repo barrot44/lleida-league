@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Save, Trash2, Undo2, Wand2 } from 'lucide-react';
 import type { CategoryId, Team } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -132,6 +132,18 @@ export function TeamManager() {
     toast(failed.length ? `Fons tret a ${ok} escuts. No s’ha pogut fer a: ${failed.join(', ')} (fons de més d’un color).` : `Fons tret a ${ok} ${ok === 1 ? 'escut' : 'escuts'}.`, failed.length ? 'error' : 'success');
   };
 
+  // Bring back every original crest of this category in one go.
+  const cutLogos = list.filter((t) => t.logoOriginalUrl);
+  const [askRestore, setAskRestore] = useState(false);
+  const restoreAll = () => {
+    setAskRestore(false);
+    const ids = new Set(cutLogos.map((t) => t.id));
+    useLeagueStore.setState((s) => ({
+      teams: s.teams.map((t) => (ids.has(t.id) && t.logoOriginalUrl ? { ...t, logoUrl: t.logoOriginalUrl, logoOriginalUrl: undefined } : t)),
+    }));
+    toast(`${ids.size} ${ids.size === 1 ? 'escut torna' : 'escuts tornen'} a ser l’original.`, 'success');
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
@@ -149,6 +161,11 @@ export function TeamManager() {
           {bulk ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
           {bulk ? `Traient el fons… ${bulk.done + 1}/${bulk.total}` : `Treu el fons dels escuts (${pending.length})`}
         </button>
+        {cutLogos.length > 0 && (
+          <button className="btn-ghost" disabled={!!bulk} onClick={() => setAskRestore(true)} title="Torna a posar els escuts originals (amb fons) dels que s’han retallat">
+            <Undo2 size={16} /> Escuts originals ({cutLogos.length})
+          </button>
+        )}
         <button className="btn-gold" onClick={() => setEditing({ team: blank(category), isNew: true })}>
           <Plus size={16} /> Nou equip
         </button>
@@ -189,6 +206,16 @@ export function TeamManager() {
         danger={false}
         onCancel={() => setAskBulk(false)}
         onConfirm={() => void cutAll()}
+      />
+
+      <ConfirmDialog
+        open={askRestore}
+        title="Torna els escuts originals"
+        message={`Els ${cutLogos.length} escuts d’aquesta categoria als quals has tret el fons tornaran a ser l’original, amb el fons. Després pots tornar a prémer «Treu el fons» si vols.`}
+        confirmLabel="Torna els originals"
+        danger={false}
+        onCancel={() => setAskRestore(false)}
+        onConfirm={restoreAll}
       />
 
       <ConfirmDialog

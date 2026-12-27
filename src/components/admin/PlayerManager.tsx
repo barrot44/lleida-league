@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Save, Trash2, Undo2, Wand2 } from 'lucide-react';
 import type { Player, PlayerStats, Position } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -163,6 +163,22 @@ export function PlayerManager() {
     toast(failed ? `Fons tret a ${ok} fotos. ${failed} no s’han pogut fer (prova-les una a una).` : `Fons tret a ${ok} ${ok === 1 ? 'foto' : 'fotos'}.`, failed ? 'error' : 'success');
   };
 
+  // Bring back the originals of the cut-out photos, of this team or of the whole category, in one go.
+  const cutTeamPlayers = list.filter((p) => p.photoOriginalUrl);
+  const cutCatPlayers = useMemo(() => {
+    const ids = new Set(catTeams.map((t) => t.id));
+    return players.filter((p) => p.photoOriginalUrl && ids.has(p.teamId));
+  }, [players, catTeams]);
+  const [askRestore, setAskRestore] = useState(false);
+  const restore = (ids: string[]) => {
+    setAskRestore(false);
+    const set = new Set(ids);
+    useLeagueStore.setState((s) => ({
+      players: s.players.map((p) => (set.has(p.id) && p.photoOriginalUrl ? { ...p, photoUrl: p.photoOriginalUrl, photoOriginalUrl: undefined } : p)),
+    }));
+    toast(`${ids.length} ${ids.length === 1 ? 'foto torna' : 'fotos tornen'} a ser l’original.`, 'success');
+  };
+
   const blank = (): Player => ({
     id: uid('p'),
     name: '',
@@ -201,6 +217,11 @@ export function PlayerManager() {
           {bulk ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
           {bulk ? `${bulk.done + 1}/${bulk.total} · ${progressText(bulk.progress) || 'Un moment…'}` : `Treu el fons (${pending.length})`}
         </button>
+        {cutCatPlayers.length > 0 && (
+          <button className="btn-ghost" disabled={!!bulk} onClick={() => setAskRestore(true)} title="Torna a posar les fotos originals (amb fons) de les que s’han retallat">
+            <Undo2 size={16} /> Fotos originals ({cutTeamPlayers.length || cutCatPlayers.length})
+          </button>
+        )}
         <button className="btn-gold" disabled={!activeTeam} onClick={() => setEditing({ player: blank(), isNew: true })}>
           <Plus size={16} /> Nou jugador
         </button>
@@ -272,6 +293,29 @@ export function PlayerManager() {
         onCancel={() => setAskBulk(false)}
         onConfirm={() => void cutTeam()}
       />
+
+      <Modal open={askRestore} onOpenChange={(o) => !o && setAskRestore(false)} title="Torna les fotos originals" size="sm">
+        <div className="space-y-6 p-6">
+          <p className="text-sm leading-relaxed text-slate-300">
+            Les fotos a les quals has tret el fons tornaran a ser l’original, amb el fons. Després pots tornar a prémer «Treu el fons» si vols.
+          </p>
+          <div className="grid gap-2">
+            {cutTeamPlayers.length > 0 && (
+              <button className="btn-gold justify-center" onClick={() => restore(cutTeamPlayers.map((p) => p.id))}>
+                <Undo2 size={15} /> Només {activeTeam?.name ?? 'aquest equip'} ({cutTeamPlayers.length})
+              </button>
+            )}
+            {cutCatPlayers.length > cutTeamPlayers.length && (
+              <button className={`${cutTeamPlayers.length ? 'btn-ghost' : 'btn-gold'} justify-center`} onClick={() => restore(cutCatPlayers.map((p) => p.id))}>
+                <Undo2 size={15} /> Tota la categoria ({cutCatPlayers.length})
+              </button>
+            )}
+            <button className="btn-ghost justify-center" onClick={() => setAskRestore(false)}>
+              Cancel·la
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={!!removing}

@@ -89,6 +89,7 @@ export function useObsActions(sync: boolean) {
     (side: Side, scorer: Player | null, ownGoal = false) => {
       const now = Date.now();
       let teamOk = false;
+      let count = 1;
       update((s) => {
         const sb = s.scoreboard;
         const team = side === 'home' ? sb.home : sb.away;
@@ -99,6 +100,7 @@ export function useObsActions(sync: boolean) {
         const double = !!live && live.cardId === 'double-goal' && live.team.id === team.id;
         const endsExpulsion = !!live && live.cardId === 'rival-expulsion' && live.team.id === team.id;
         const inc = double ? 2 : 1;
+        count = inc;
         const homeScore = sb.homeScore + (side === 'home' ? inc : 0);
         const awayScore = sb.awayScore + (side === 'away' ? inc : 0);
         return {
@@ -127,7 +129,10 @@ export function useObsActions(sync: boolean) {
         const base = liveMatch(m, s);
         if (!scorer) return base;
         const type: MatchEventType = ownGoal ? 'own_goal' : 'goal';
-        return { ...base, events: [...m.events, { id: uid('e'), minute: base.liveMinute ?? 1, type, playerId: scorer.id, playerName: scorer.name, teamId: scorer.teamId }] };
+        // A "Gol doble" counts 2 on the scoreboard, so the scorer gets 2 goals too (one event per goal keeps
+        // the score, the player stats and the scorers lists in step; taking one back removes one).
+        const added = Array.from({ length: count }, () => ({ id: uid('e'), minute: base.liveMinute ?? 1, type, playerId: scorer.id, playerName: scorer.name, teamId: scorer.teamId }));
+        return { ...base, events: [...m.events, ...added] };
       });
     },
     [update, patchMatch],
