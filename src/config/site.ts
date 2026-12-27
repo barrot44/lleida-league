@@ -17,8 +17,33 @@ export const SITE = {
 export const CATEGORIES: CategoryMeta[] = [
   { id: 'senior', label: 'Senior League', short: 'Senior', playoffSpots: 1, relegationSpots: 0, accent: '#F59E0B' },
   { id: 'juvenil', label: 'Juvenil League', short: 'Juvenil', playoffSpots: 2, relegationSpots: 1, accent: '#06B6D4' },
-  { id: 'infantil', label: 'Junior League · Infantil', short: 'Infantil', playoffSpots: 2, relegationSpots: 1, accent: '#10B981', group: 'junior' },
-  { id: 'cadet', label: 'Junior League · Cadet', short: 'Cadet', playoffSpots: 2, relegationSpots: 1, accent: '#84CC16', group: 'junior' },
+  {
+    id: 'infantil',
+    label: 'Junior League · Infantil',
+    short: 'Infantil',
+    playoffSpots: 4,
+    relegationSpots: 0,
+    zones: [
+      { from: 1, to: 4, label: 'Semifinals', tone: 'qualify' },
+      { from: 5, label: 'Eliminats', tone: 'out' },
+    ],
+    accent: '#10B981',
+    group: 'junior',
+  },
+  {
+    id: 'cadet',
+    label: 'Junior League · Cadet',
+    short: 'Cadet',
+    playoffSpots: 4,
+    relegationSpots: 0,
+    zones: [
+      { from: 1, to: 4, label: 'Quarts de final', tone: 'qualify' },
+      { from: 5, to: 12, label: 'Vuitens de final', tone: 'second' },
+      { from: 13, label: 'Eliminats', tone: 'out' },
+    ],
+    accent: '#84CC16',
+    group: 'junior',
+  },
   { id: 'femenina', label: 'Femenina League', short: 'Femenina', playoffSpots: 2, relegationSpots: 1, accent: '#EC4899' },
 ];
 

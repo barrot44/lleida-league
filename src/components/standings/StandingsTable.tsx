@@ -6,29 +6,27 @@ import { FormDots } from '@/components/ui/Badges';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { useUiStore } from '@/store/useUiStore';
 import { cn } from '@/lib/utils';
+import { bandAt, zoneBands } from '@/lib/zones';
 
-type Zone = 'champion' | 'playoff' | 'danger' | 'none';
-
-export function zoneOf(position: number, total: number, cat: CategoryMeta): Zone {
-  if (position === 1) return 'champion';
-  if (position <= cat.playoffSpots) return 'playoff';
-  if (total > cat.playoffSpots + cat.relegationSpots && position > total - cat.relegationSpots) return 'danger';
-  return 'none';
-}
+type Zone = 'champion' | 'qualify' | 'second' | 'out' | 'none';
 
 const ROW: Record<Zone, string> = {
   champion: 'bg-amber-400/[0.07] hover:bg-amber-400/[0.13] shadow-[inset_3px_0_0_#FBBF24]',
-  playoff: 'bg-emerald-500/[0.05] hover:bg-emerald-500/[0.1] shadow-[inset_3px_0_0_#10B981]',
-  danger: 'bg-red-500/[0.06] hover:bg-red-500/[0.12] shadow-[inset_3px_0_0_#EF4444]',
+  qualify: 'bg-emerald-500/[0.05] hover:bg-emerald-500/[0.1] shadow-[inset_3px_0_0_#10B981]',
+  second: 'bg-sky-400/[0.05] hover:bg-sky-400/[0.1] shadow-[inset_3px_0_0_#38BDF8]',
+  out: 'bg-red-500/[0.05] hover:bg-red-500/[0.11] shadow-[inset_3px_0_0_#EF4444]',
   none: 'hover:bg-white/[0.05] shadow-[inset_3px_0_0_transparent]',
 };
 
 const POS_BADGE: Record<Zone, string> = {
   champion: 'bg-gold-gradient text-slate-950 shadow-glow',
-  playoff: 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40',
-  danger: 'bg-red-500/20 text-red-300 ring-1 ring-red-400/40',
+  qualify: 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40',
+  second: 'bg-sky-400/20 text-sky-200 ring-1 ring-sky-300/40',
+  out: 'bg-red-500/20 text-red-300 ring-1 ring-red-400/40',
   none: 'bg-white/[0.06] text-slate-300',
 };
+
+const LEGEND_BAR: Record<Exclude<Zone, 'champion' | 'none'>, string> = { qualify: 'bg-emerald-500', second: 'bg-sky-400', out: 'bg-red-500' };
 
 interface Props {
   rows: StandingRow[];
@@ -42,6 +40,7 @@ export function StandingsTable({ rows, category, compact, limit }: Props) {
   const visible = limit ? rows.slice(0, limit) : rows;
   const th = 'px-2 py-3 text-center font-bold';
   const hideCompact = compact ? 'hidden' : 'hidden sm:table-cell';
+  const bands = zoneBands(category, rows.length);
 
   return (
     <div className="card overflow-hidden">
@@ -64,7 +63,8 @@ export function StandingsTable({ rows, category, compact, limit }: Props) {
           </thead>
           <tbody>
             {visible.map((r) => {
-              const zone = zoneOf(r.position, rows.length, category);
+              const band = bandAt(r.position, bands);
+              const zone: Zone = r.position === 1 ? 'champion' : (band?.tone ?? 'none');
               return (
                 <motion.tr
                   key={r.team.id}
@@ -87,7 +87,7 @@ export function StandingsTable({ rows, category, compact, limit }: Props) {
                         <p className="truncate font-display text-base font-black uppercase leading-tight text-white sm:text-lg">{compact ? r.team.shortName : r.team.name}</p>
                         {!compact && <p className="hidden truncate text-[11px] text-slate-500 sm:block">Pres. {r.team.presidentName}</p>}
                       </div>
-                      {zone === 'danger' && <AlertTriangle size={14} className="shrink-0 text-red-400" aria-label="Zona de perill" />}
+                      {band?.warn && <AlertTriangle size={14} className="shrink-0 text-red-400" aria-label="Zona de perill" />}
                     </div>
                   </td>
                   <td className="px-2 text-center font-semibold text-slate-200">{r.played}</td>
@@ -118,13 +118,10 @@ export function StandingsTable({ rows, category, compact, limit }: Props) {
 
       {!compact && (
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 bg-black/20 px-4 py-3 text-xs text-slate-400">
-          <span className="inline-flex items-center gap-2"><i className="h-3 w-1 rounded bg-amber-400" /> Líder / campió</span>
-          {category.playoffSpots > 1 && (
-            <span className="inline-flex items-center gap-2"><i className="h-3 w-1 rounded bg-emerald-500" /> Play-off d’ascens (top {category.playoffSpots})</span>
-          )}
-          {category.relegationSpots > 0 && (
-            <span className="inline-flex items-center gap-2"><i className="h-3 w-1 rounded bg-red-500" /> Zona de perill (darrers {category.relegationSpots})</span>
-          )}
+          <span className="inline-flex items-center gap-2"><i className="h-3 w-1 rounded bg-amber-400" /> {category.zones ? 'Líder' : 'Líder / campió'}</span>
+          {bands.map((b) => (
+            <span key={b.from} className="inline-flex items-center gap-2"><i className={cn('h-3 w-1 rounded', LEGEND_BAR[b.tone])} /> {b.legend}</span>
+          ))}
           <span className="ml-auto hidden text-slate-500 sm:block">Desempat: diferència de gols → gols a favor</span>
         </div>
       )}

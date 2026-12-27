@@ -10,6 +10,7 @@ import { useObsStore } from '@/obs/useObsStore';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { CATEGORY_BY_ID, POSITION_SHORT } from '@/config/site';
 import { matchdaysOf } from '@/lib/standings';
+import { bandAt, zoneBands } from '@/lib/zones';
 import { SectionCard } from '@/components/admin/fields';
 import type { Side, useObsActions } from '@/components/admin/obs/useObsActions';
 import { useUiStore } from '@/store/useUiStore';
@@ -229,14 +230,17 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
 
   const showStandings = () => {
     const rows = buildStandings({ teams, matches }, category);
+    const bands = cat.zones ? zoneBands(cat, rows.length) : [];
+    const shown = (tableSize === 'top8' ? rows.slice(0, 8) : rows).map((r) => (cat.zones ? { ...r, tone: bandAt(r.position, bands)?.tone ?? null } : r));
     show({
       kind: 'standings',
       categoryLabel: cat.label,
-      rows: tableSize === 'top8' ? rows.slice(0, 8) : rows,
+      rows: shown,
       highlight: [sb.home?.id, sb.away?.id].filter((x): x is string => !!x),
       playoffSpots: cat.playoffSpots,
       relegationSpots: cat.relegationSpots,
       totalTeams: rows.length,
+      ...(cat.zones ? { legend: bands.filter((b) => b.from <= shown.length).map((b) => ({ tone: b.tone, text: b.legend })) } : {}),
     });
   };
 

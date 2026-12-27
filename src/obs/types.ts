@@ -1,4 +1,4 @@
-import type { CategoryId, Player, Position } from '@/types';
+import type { CategoryId, Player, Position, ZoneTone } from '@/types';
 import type { Edition } from '@/lib/cardArt';
 import type { MvpCandidate } from '@/lib/mvp';
 
@@ -107,6 +107,8 @@ export interface ObsTicker {
 
 export interface ObsStandingRow {
   position: number;
+  /** Knock-out band colour (Infantil / Cadet); absent = old play-off / danger zones. */
+  tone?: ZoneTone | null;
   team: ObsTeam;
   played: number;
   won: number;
@@ -140,7 +142,7 @@ export type ObsGraphic =
   | { kind: 'lineup'; team: ObsTeam; starters: ObsPlayer[]; bench: ObsPlayer[]; title: string }
   | { kind: 'preview'; home: ObsTeam; away: ObsTeam; matchday: number | null; date: string; time: string; venue: string; categoryLabel: string; homeRow: ObsStandingRow | null; awayRow: ObsStandingRow | null; /** 'epic' = full-screen animated version. */ style?: 'classic' | 'epic' }
   | { kind: 'player'; player: ObsPlayer; team: ObsTeam; title: string; stats: ObsPlayerStats; matchLine: string }
-  | { kind: 'standings'; categoryLabel: string; rows: ObsStandingRow[]; highlight: string[]; playoffSpots: number; relegationSpots: number; totalTeams: number }
+  | { kind: 'standings'; categoryLabel: string; rows: ObsStandingRow[]; highlight: string[]; playoffSpots: number; relegationSpots: number; totalTeams: number; legend?: { tone: ZoneTone; text: string }[] }
   | { kind: 'scorers'; categoryLabel: string; rows: { player: ObsPlayer; team: ObsTeam; goals: number; played: number }[] }
   | { kind: 'results'; categoryLabel: string; matchday: number; matches: ObsResult[] }
   | { kind: 'summary'; title: string; home: ObsTeam; away: ObsTeam; homeScore: number; awayScore: number; events: ObsSummaryEvent[] }

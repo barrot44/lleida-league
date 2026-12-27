@@ -8,6 +8,7 @@ import { PlayerCard } from '@/components/ui/PlayerCard';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { POSITION_LABEL, SITE } from '@/config/site';
 import { formatDay } from '@/lib/utils';
+import { TONE_HEX, bandAt, zoneBands } from '@/lib/zones';
 
 export type SocialFormat = 'post' | 'story' | 'square';
 
@@ -355,6 +356,9 @@ export function StandingsTemplate({ format, category, rows: allRows }: Standings
   const rowH = n <= 6 ? 96 : n <= 8 ? 82 : 72;
   const cols = '64px minmax(0,1fr) 80px 96px 120px';
   const th: CSSProperties = { fontSize: 24, fontWeight: 800, letterSpacing: 3, color: MUTED, textAlign: 'center' };
+  // Infantil / Cadet: knock-out bands (semifinals, quarter-finals…) with their legend.
+  const bands = category.zones ? zoneBands(category, allRows.length) : [];
+  const legend = bands.filter((b) => b.from <= rows.length);
   return (
     <Frame format={format} category={category} title="Classificació" subtitle={category.label}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -368,6 +372,8 @@ export function StandingsTemplate({ format, category, rows: allRows }: Standings
         {rows.map((r) => {
           const leader = r.position === 1;
           const playoff = category.playoffSpots > 1 && r.position <= category.playoffSpots;
+          const tone = category.zones ? bandAt(r.position, bands)?.tone : undefined;
+          const ring = tone ? `${TONE_HEX[tone]}80` : playoff && !category.zones ? 'rgba(16,185,129,.45)' : 'rgba(255,255,255,.09)';
           return (
             <div
               key={r.team.id}
@@ -379,7 +385,8 @@ export function StandingsTemplate({ format, category, rows: allRows }: Standings
                 padding: '4px 24px',
                 borderRadius: 22,
                 background: leader ? 'rgba(251,191,36,.16)' : 'rgba(15,23,42,.72)',
-                border: `2px solid ${leader ? 'rgba(251,191,36,.6)' : playoff ? 'rgba(16,185,129,.45)' : 'rgba(255,255,255,.09)'}`,
+                border: `2px solid ${leader ? 'rgba(251,191,36,.6)' : ring}`,
+                boxShadow: tone && !leader ? `inset 8px 0 0 ${TONE_HEX[tone]}` : undefined,
               }}
             >
               <span style={{ textAlign: 'center', fontSize: 40, fontWeight: 900, color: leader ? GOLD : '#fff' }}>{r.position}</span>
@@ -393,6 +400,15 @@ export function StandingsTemplate({ format, category, rows: allRows }: Standings
             </div>
           );
         })}
+        {legend.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 36px', padding: '10px 24px 0', fontSize: 26, fontWeight: 800, color: '#cbd5e1' }}>
+            {legend.map((b) => (
+              <span key={b.from} style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                <i style={{ display: 'inline-block', width: 10, height: 28, borderRadius: 4, background: TONE_HEX[b.tone] }} /> {b.legend}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </Frame>
   );

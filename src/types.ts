@@ -192,6 +192,17 @@ export interface LeagueData {
   settings: SiteSettings;
 }
 
+/** Colour of a band of the table: straight through, a previous round, or out. */
+export type ZoneTone = 'qualify' | 'second' | 'out';
+
+/** A band of table positions (inclusive). No `to` = down to the last team. */
+export interface StandingZone {
+  from: number;
+  to?: number;
+  label: string;
+  tone: ZoneTone;
+}
+
 export interface CategoryMeta {
   id: CategoryId;
   label: string;
@@ -200,6 +211,8 @@ export interface CategoryMeta {
   playoffSpots: number;
   /** Number of bottom positions flagged as the danger zone. */
   relegationSpots: number;
+  /** Knock-out bands (replace the play-off / danger zones when set). */
+  zones?: StandingZone[];
   accent: string;
   /** Shown together with the other competitions of the same group (e.g. Junior → Infantil / Cadet). */
   group?: CategoryGroupId;

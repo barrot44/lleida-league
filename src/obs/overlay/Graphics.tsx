@@ -5,6 +5,7 @@ import { POSITION_LABEL, POSITION_SHORT } from '@/config/site';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { dorsalLabel, formatDateLong } from '@/lib/utils';
+import { TONE_HEX, TONE_TEXT } from '@/lib/zones';
 import { PollGraphic } from '@/obs/overlay/PollGraphic';
 import { Walkout } from '@/obs/overlay/Walkout';
 import { Presidents } from '@/obs/overlay/Presidents';
@@ -302,8 +303,10 @@ function StandingsGraphic({ g, accent }: { g: G<'standings'>; accent: string }) 
       <motion.ul variants={listParent} initial="hidden" animate="show" className="space-y-1">
         {g.rows.map((r) => {
           const hot = g.highlight.includes(r.team.id);
-          const top = r.position <= g.playoffSpots;
-          const danger = g.relegationSpots > 0 && r.position > g.totalTeams - g.relegationSpots;
+          const toned = r.tone !== undefined;
+          const top = toned ? r.position === 1 : r.position <= g.playoffSpots;
+          const danger = !toned && g.relegationSpots > 0 && r.position > g.totalTeams - g.relegationSpots;
+          const stripe = toned && r.tone ? `inset 6px 0 0 ${TONE_HEX[r.tone]}` : undefined;
           return (
             <motion.li
               key={r.team.id}
@@ -311,10 +314,10 @@ function StandingsGraphic({ g, accent }: { g: G<'standings'>; accent: string }) 
               className={`grid ${rowH} grid-cols-[64px_1fr_70px_70px_70px_70px_90px_100px] items-center rounded-xl`}
               style={{
                 background: hot ? `linear-gradient(90deg, ${alpha('#FBBF24', 0.28)}, ${alpha('#FBBF24', 0.06)})` : 'rgba(255,255,255,.035)',
-                boxShadow: hot ? 'inset 0 0 0 2px rgba(251,191,36,.6)' : undefined,
+                boxShadow: [hot ? 'inset 0 0 0 2px rgba(251,191,36,.6)' : '', stripe ?? ''].filter(Boolean).join(', ') || undefined,
               }}
             >
-              <span className="text-center text-[28px] font-black" style={{ color: top ? '#FBBF24' : danger ? '#F87171' : '#cbd5e1' }}>
+              <span className="text-center text-[28px] font-black" style={{ color: top ? '#FBBF24' : danger ? '#F87171' : toned && r.tone ? TONE_TEXT[r.tone] : '#cbd5e1' }}>
                 {r.position}
               </span>
               <span className="flex min-w-0 items-center gap-3">
@@ -331,6 +334,15 @@ function StandingsGraphic({ g, accent }: { g: G<'standings'>; accent: string }) 
           );
         })}
       </motion.ul>
+      {g.legend && g.legend.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-x-10 gap-y-2 px-2 text-[20px] font-bold text-slate-300">
+          {g.legend.map((l) => (
+            <span key={l.text} className="inline-flex items-center gap-3">
+              <i className="h-6 w-2 rounded" style={{ background: TONE_HEX[l.tone] }} /> {l.text}
+            </span>
+          ))}
+        </div>
+      )}
     </Board>
   );
 }
