@@ -143,7 +143,7 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
         <AnimatePresence>{showInterview && <InterviewLayer key={iv.id} iv={iv} sponsors={state.sponsors.items} lift={tickerH / k.entrevista} />}</AnimatePresence>
       </Sized>
       <Sized k={k.qr} at={[STAGE_W - SIDE, STAGE_H - qrBottom]}>
-        <AnimatePresence>{showQr && <QrCorner key={`qr-${state.qr.url}`} url={state.qr.url} label={state.qr.label} bottom={qrBottom} />}</AnimatePresence>
+        <AnimatePresence>{showQr && <QrCorner key={`qr-${state.qr.url}-${state.qr.compact ? 'c' : 'f'}`} url={state.qr.url} label={state.qr.label} bottom={qrBottom} compact={state.qr.compact} />}</AnimatePresence>
       </Sized>
       <Sized k={k.barra} fill>
         <AnimatePresence>{showTicker && <TickerBar key="ticker" ticker={state.ticker} />}</AnimatePresence>

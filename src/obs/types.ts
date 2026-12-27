@@ -219,7 +219,8 @@ export interface ObsState {
   sponsors: { visible: boolean; items: ObsSponsorItem[]; seconds: number };
   replay: { visible: boolean };
   /** Corner QR code to the website. */
-  qr: { visible: boolean; url: string; label: string };
+  /** Corner QR. `compact` = just the code with a short caption (MVP vote «Només QR»). */
+  qr: { visible: boolean; url: string; label: string; compact?: boolean };
   /** Visual-only logo sting (the overlay plays it once when `id` changes). */
   transition: { id: string; at: number } | null;
   /** Orders for the overlay running inside OBS (scene changes, replays…). Newest last, a few kept. */

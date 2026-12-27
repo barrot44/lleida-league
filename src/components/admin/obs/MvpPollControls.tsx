@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Crown, ExternalLink, Loader2, Lock, MonitorUp, PanelTop, QrCode as QrIcon, Save, Vote } from 'lucide-react';
+import { Crown, EyeOff, ExternalLink, Loader2, Lock, MonitorUp, PanelTop, QrCode as QrIcon, Save, Vote } from 'lucide-react';
 import { candidateOf, isPrediction, openPoll, ranked, setPollStatus, useOpenPoll, useOpenPollStore, useTally, voteUrl, type MvpPoll } from '@/lib/mvp';
 import { squadOrder } from '@/obs/state';
 import { useObsStore } from '@/obs/useObsStore';
@@ -8,15 +8,25 @@ import { useUiStore } from '@/store/useUiStore';
 import { SectionCard } from '@/components/admin/fields';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { autoNotify } from '@/components/admin/obs/autoNotify';
-import { cn, dorsalLabel } from '@/lib/utils';
+import { cn, dorsalLabel, uid } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
+
+/** How the open vote is on screen: big with bars, under the scoreboard (default), just a small QR, or not at all. */
+type PollView = 'full' | 'strip' | 'qr' | 'off';
+const VIEWS: { id: PollView; label: string; icon: typeof Vote }[] = [
+  { id: 'full', label: 'Completa', icon: MonitorUp },
+  { id: 'strip', label: 'Sota marcador', icon: PanelTop },
+  { id: 'qr', label: 'Només QR', icon: QrIcon },
+  { id: 'off', label: 'Amaga', icon: EyeOff },
+];
 
 /** Public MVP vote: open it, put it on air with a QR, close it and reveal (and save) the winner. */
 export function MvpPollControls({ actions }: { actions: Actions }) {
   const sb = useObsStore((s) => s.state.scoreboard);
   const main = useObsStore((s) => s.state.main);
   const qr = useObsStore((s) => s.state.qr);
+  const strip = useObsStore((s) => s.state.strip);
   const teams = useLeagueStore((s) => s.teams);
   const players = useLeagueStore((s) => s.players);
   const matches = useLeagueStore((s) => s.matches);
@@ -59,6 +69,7 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
       if (candidates.length < 2) throw new Error('Calen com a mínim 2 jugadors candidats (tria els equips al marcador).');
       const p = await openPoll({ matchId: sb.matchId, title: title.trim() || 'Vota l’MVP del partit', candidates });
       setLast(p);
+      setView('strip', p);
       toast('Votació oberta! Ja es pot votar des de la web.');
       autoNotify('poll', useObsStore.getState().state, p.title);
     });
@@ -67,9 +78,24 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
     run(async () => {
       if (!poll) return;
       await setPollStatus(poll.id, 'closed');
+      // The «Vota» QR is no use once the vote is closed.
+      if (view === 'qr') setView('off');
       setLast({ ...poll, status: 'closed' });
       toast('Votació tancada.', 'info');
     });
+
+  /** One switch for the whole vote on screen, so the big graphic, the strip and the QR never show at once. */
+  const setView = (v: PollView, p: MvpPoll | null = poll) => {
+    if (!p) return;
+    const item = { kind: 'poll' as const, pollId: p.id, title: p.title, candidates: p.candidates, closed: p.status === 'closed', voteUrl: url };
+    const now = Date.now();
+    actions.update((s) => ({
+      ...s,
+      main: v === 'full' ? { visible: true, id: uid('g'), graphic: item, at: now, hideAt: null } : s.main.graphic?.kind === 'poll' ? { ...s.main, visible: false } : s.main,
+      strip: v === 'strip' ? { visible: true, id: uid('s'), item, hideAt: null } : s.strip.item?.kind === 'poll' ? { ...s.strip, visible: false } : s.strip,
+      qr: v === 'qr' ? { visible: true, url, label: 'Vota l’MVP', compact: true } : s.qr.url === url ? { ...s.qr, visible: false, compact: false } : s.qr,
+    }));
+  };
 
   const onAir = (closed: boolean) => {
     if (!poll) return;
@@ -91,8 +117,10 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
     toast(`${win.c.name} desat com a MVP del partit.`);
   };
 
-  const pollOnAir = main.visible && main.graphic?.kind === 'poll';
+  const pollOnAir = main.visible && main.graphic?.kind === 'poll' && (!main.hideAt || main.hideAt > Date.now());
+  const stripOnAir = strip.visible && strip.item?.kind === 'poll' && (!strip.hideAt || strip.hideAt > Date.now());
   const qrIsVote = qr.visible && qr.url === url;
+  const view: PollView = pollOnAir ? 'full' : stripOnAir ? 'strip' : qrIsVote ? 'qr' : 'off';
 
   return (
     <SectionCard
@@ -156,12 +184,29 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
           <div className="grid gap-2 sm:grid-cols-2">
             {poll.status === 'open' ? (
               <>
-                <button className={pollOnAir ? 'btn-ghost' : 'btn-gold'} onClick={() => onAir(false)}>
-                  <MonitorUp size={15} /> {pollOnAir ? 'Torna a mostrar' : 'Mostra amb QR i %'}
-                </button>
-                <button className="btn-ghost" onClick={() => underBug(false)}>
-                  <PanelTop size={15} /> Sota el marcador
-                </button>
+                <div className="sm:col-span-2">
+                  <p className="label">A la pantalla</p>
+                  <div role="radiogroup" aria-label="Com surt la votació a la pantalla" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1 sm:grid-cols-4">
+                    {VIEWS.map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={view === id}
+                        onClick={() => setView(id)}
+                        className={cn(
+                          'flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-black uppercase tracking-wide transition',
+                          view === id ? (id === 'off' ? 'bg-white/15 text-white' : 'bg-amber-400 text-slate-950') : 'text-slate-400 hover:bg-white/5 hover:text-white',
+                        )}
+                      >
+                        <Icon size={14} /> {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    {view === 'full' ? 'Gran, amb el QR i els percentatges.' : view === 'strip' ? 'Petita sota el marcador, amb QR i el primer de la votació.' : view === 'qr' ? 'Només el codi QR a la cantonada: no tapa el joc.' : 'No surt res a la pantalla, però es continua votant.'}
+                  </p>
+                </div>
                 <button className="btn-danger sm:col-span-2" disabled={busy} onClick={() => void close()}>
                   <Lock size={15} /> Tanca la votació
                 </button>
@@ -179,13 +224,12 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
                 </button>
               </>
             )}
-            <button
-              className={cn('btn-ghost', qrIsVote && '!border-amber-400/60 !text-amber-200')}
-              onClick={() => actions.update((s) => ({ ...s, qr: qrIsVote ? { ...s.qr, visible: false } : { visible: true, url, label: 'Vota l’MVP!' } }))}
-            >
-              <QrIcon size={15} /> {qrIsVote ? 'Treu el QR petit' : 'QR petit a la cantonada'}
-            </button>
-            <a className="btn-ghost" href={url} target="_blank" rel="noreferrer">
+            {poll.status === 'closed' && (pollOnAir || stripOnAir) && (
+              <button className="btn-ghost" onClick={() => setView('off')}>
+                <EyeOff size={15} /> Treu-ho de la pantalla
+              </button>
+            )}
+            <a className={cn('btn-ghost', !(poll.status === 'closed' && (pollOnAir || stripOnAir)) && 'sm:col-span-2')} href={url} target="_blank" rel="noreferrer">
               <ExternalLink size={15} /> Obre la pàgina de vots
             </a>
           </div>

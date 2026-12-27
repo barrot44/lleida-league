@@ -201,7 +201,23 @@ export function ReplayTag({ info }: { info?: ReplayInfo | null }) {
 }
 
 /** Corner QR to the website (or the vote page). */
-export function QrCorner({ url, label, bottom }: { url: string; label: string; bottom: number }) {
+export function QrCorner({ url, label, bottom, compact }: { url: string; label: string; bottom: number; compact?: boolean }) {
+  // Just the code and a short caption: takes as little of the picture as possible.
+  if (compact)
+    return (
+      <motion.div
+        initial={{ x: 220, opacity: 0 }}
+        animate={{ x: 0, opacity: 1, transition: { duration: 0.5, ease: EASE_OUT } }}
+        exit={{ x: 220, opacity: 0 }}
+        className="absolute right-[56px] flex flex-col items-center gap-1.5 rounded-2xl border border-amber-400/40 p-2 pb-2.5 font-display"
+        style={{ bottom, background: PANEL_BG, boxShadow: '0 16px 40px -12px rgba(0,0,0,.85), 0 0 30px -14px rgba(251,191,36,.6)' }}
+      >
+        <div className="rounded-xl bg-white p-1">
+          <QrCode value={url} size={132} border={1} />
+        </div>
+        <p className="text-[19px] font-black uppercase leading-none tracking-wide text-amber-300">{label}</p>
+      </motion.div>
+    );
   return (
     <motion.div
       initial={{ x: 320, opacity: 0 }}
