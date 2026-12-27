@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import type { CategoryId, Team } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { Field, ImageInput } from '@/components/admin/fields';
+import { CutoutTools } from '@/components/admin/CutoutTools';
+import { cutoutAndUpload } from '@/lib/cutout';
 import { CATEGORIES } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
@@ -42,6 +44,7 @@ function TeamEditor({ initial, isNew, onClose }: { initial: Team; isNew: boolean
         <div className="flex flex-col items-center gap-3">
           <TeamCrest team={{ ...t, name: t.name || 'Previsualització', shortName: t.shortName || t.name.slice(0, 3) || 'EQP' }} size={120} />
           <p className="text-xs text-slate-500">Previsualització de l’escut</p>
+          <CutoutTools mode="logo" url={t.logoUrl} originalUrl={t.logoOriginalUrl} name={t.name ? `escut-${t.name}` : 'escut'} onChange={(logoUrl, logoOriginalUrl) => patch({ logoUrl, logoOriginalUrl })} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nom" className="sm:col-span-2">
@@ -71,7 +74,7 @@ function TeamEditor({ initial, isNew, onClose }: { initial: Team; isNew: boolean
           <Field label="Color secundari">
             <input type="color" className="h-11 w-full cursor-pointer rounded-xl border border-white/10 bg-pitch/70 p-1" value={t.secondaryColor} onChange={(e) => patch({ secondaryColor: e.target.value })} />
           </Field>
-          <ImageInput label="Escut (opcional)" kind="logo" folder="escuts" value={t.logoUrl} onChange={(logoUrl) => patch({ logoUrl })} hint="Deixa-ho buit per usar l’escut generat amb els colors de l’equip." className="sm:col-span-2" />
+          <ImageInput label="Escut (opcional)" kind="logo" folder="escuts" value={t.logoUrl} onChange={(logoUrl) => patch({ logoUrl, logoOriginalUrl: undefined })} hint="Deixa-ho buit per usar l’escut generat amb els colors de l’equip. «Treu el fons» funciona amb escuts sobre un fons d’un sol color (blanc, negre…)." className="sm:col-span-2" />
           <ImageInput label="Foto del president (opcional)" kind="avatar" folder="presidents" value={t.presidentPhotoUrl ?? ''} onChange={(presidentPhotoUrl) => patch({ presidentPhotoUrl: presidentPhotoUrl || undefined })} hint="Surt al «Cara a cara de presidents» del directe. Sense foto, surt una silueta amb els colors de l’equip." className="sm:col-span-2" />
           <Field label="Història" className="sm:col-span-2">
             <textarea className="input min-h-[96px]" value={t.history} onChange={(e) => patch({ history: e.target.value })} />
@@ -102,6 +105,33 @@ export function TeamManager() {
 
   const list = useMemo(() => teams.filter((t) => t.category === category), [teams, category]);
 
+  // Every crest of this category that still has its background. The original is kept to undo it.
+  const upsertTeam = useLeagueStore((s) => s.upsertTeam);
+  const pending = list.filter((t) => t.logoUrl && !t.logoOriginalUrl);
+  const [askBulk, setAskBulk] = useState(false);
+  const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
+  const cutAll = async () => {
+    setAskBulk(false);
+    const todo = pending.map((t) => t.id);
+    let ok = 0;
+    const failed: string[] = [];
+    for (const [i, id] of todo.entries()) {
+      setBulk({ done: i, total: todo.length });
+      const cur = useLeagueStore.getState().teams.find((x) => x.id === id);
+      if (!cur?.logoUrl || cur.logoOriginalUrl) continue;
+      try {
+        const url = await cutoutAndUpload(cur.logoUrl, undefined, 'logo');
+        const fresh = useLeagueStore.getState().teams.find((x) => x.id === id) ?? cur;
+        upsertTeam({ ...fresh, logoUrl: url, logoOriginalUrl: cur.logoUrl });
+        ok++;
+      } catch {
+        failed.push(cur.shortName || cur.name);
+      }
+    }
+    setBulk(null);
+    toast(failed.length ? `Fons tret a ${ok} escuts. No s’ha pogut fer a: ${failed.join(', ')} (fons de més d’un color).` : `Fons tret a ${ok} ${ok === 1 ? 'escut' : 'escuts'}.`, failed.length ? 'error' : 'success');
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
@@ -115,7 +145,11 @@ export function TeamManager() {
             ))}
           </select>
         </label>
-        <button className="btn-gold ml-auto" onClick={() => setEditing({ team: blank(category), isNew: true })}>
+        <button className="btn-ghost ml-auto" disabled={!!bulk || pending.length === 0} onClick={() => setAskBulk(true)} title="Treu el fons dels escuts d’aquesta categoria que encara en tenen">
+          {bulk ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
+          {bulk ? `Traient el fons… ${bulk.done + 1}/${bulk.total}` : `Treu el fons dels escuts (${pending.length})`}
+        </button>
+        <button className="btn-gold" onClick={() => setEditing({ team: blank(category), isNew: true })}>
           <Plus size={16} /> Nou equip
         </button>
       </div>
@@ -146,6 +180,16 @@ export function TeamManager() {
       </ul>
 
       {editing && <TeamEditor key={editing.team.id} initial={editing.team} isNew={editing.isNew} onClose={() => setEditing(null)} />}
+
+      <ConfirmDialog
+        open={askBulk}
+        title="Treu el fons dels escuts"
+        message={`Es traurà el fons dels ${pending.length} escuts d’aquesta categoria que encara en tenen. Funciona amb escuts sobre un fons d’un sol color; els altres es deixen com estan. Els originals es guarden: a cada equip hi ha el botó «Escut original» per tornar-hi.`}
+        confirmLabel="Treu el fons"
+        danger={false}
+        onCancel={() => setAskBulk(false)}
+        onConfirm={() => void cutAll()}
+      />
 
       <ConfirmDialog
         open={!!removing}

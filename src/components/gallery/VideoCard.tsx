@@ -8,6 +8,7 @@ import { formatDateShort } from '@/lib/utils';
 
 export function VideoCard({ video, onOpen, index = 0 }: { video: VideoItem; onOpen: (v: VideoItem) => void; index?: number }) {
   const parsed = parseVideo(video.url);
+  const thumb = parsed.thumbnail ?? video.posterUrl ?? null;
   const cat = video.category === 'general' ? null : CATEGORY_BY_ID[video.category];
   return (
     <motion.button
@@ -19,8 +20,8 @@ export function VideoCard({ video, onOpen, index = 0 }: { video: VideoItem; onOp
       aria-label={`Reprodueix: ${video.title}`}
     >
       <div className="relative aspect-video overflow-hidden bg-pitch">
-        {parsed.thumbnail ? (
-          <SmartImage src={parsed.thumbnail} alt="" seed={video.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+        {thumb ? (
+          <SmartImage src={thumb} alt="" seed={video.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
         ) : (
           <div className="grid h-full w-full place-items-center bg-gradient-to-br from-amber-400/20 via-surface to-cyan-400/10 font-display text-2xl font-black uppercase text-white/70">{PROVIDER_LABEL[parsed.provider]}</div>
         )}

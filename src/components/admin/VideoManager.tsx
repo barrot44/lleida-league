@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pencil, Save, Trash2, Video, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { FileVideo, Loader2, Pencil, Save, Trash2, Video, X } from 'lucide-react';
 import type { CategoryId, VideoItem } from '@/types';
 import { Field, SectionCard } from '@/components/admin/fields';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -10,6 +10,12 @@ import { PROVIDER_LABEL, parseVideo } from '@/lib/video';
 import { formatDateShort, matchTimestamp, toISODate, uid } from '@/lib/utils';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
+import { compressVideo } from '@/lib/compress';
+import { deleteVideoFile, uploadVideo } from '@/lib/videos';
+import { uploadImage } from '@/lib/upload';
+
+const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
 
 const blank = (): VideoItem => ({ id: uid('v'), title: '', url: '', category: 'senior', date: toISODate(new Date()) });
 
@@ -27,6 +33,32 @@ export function VideoManager() {
   const patch = (p: Partial<VideoItem>) => setForm((f) => ({ ...f, ...p }));
   const parsed = parseVideo(form.url);
 
+  // Video file from this device: compressed here, then uploaded to the «videos» bucket with a thumbnail.
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [up, setUp] = useState<{ stage: 'compress' | 'upload'; p: number; name: string } | null>(null);
+  const [info, setInfo] = useState('');
+  const pickFile = async (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm|mkv)$/i.test(file.name)) return toast('Tria un fitxer de vídeo.', 'error');
+    setInfo('');
+    try {
+      setUp({ stage: 'compress', p: 0, name: file.name });
+      const c = await compressVideo(file, { onProgress: (p) => setUp({ stage: 'compress', p, name: file.name }) });
+      setUp({ stage: 'upload', p: 0, name: file.name });
+      const url = await uploadVideo(c.file, (p) => setUp({ stage: 'upload', p, name: file.name }));
+      const posterUrl = c.poster ? await uploadImage(new File([c.poster], 'portada.webp', { type: 'image/webp' }), 'photo', 'videos').catch(() => undefined) : undefined;
+      patch({ url, posterUrl, vertical: c.height > c.width, title: form.title.trim() || titleFromFile(file.name) });
+      const size = c.untouched ? `${mb(c.file.size)} (ja era lleuger)` : `${mb(file.size)} → ${mb(c.file.size)}`;
+      setInfo(`${size} · ${Math.min(c.width, c.height)}p · ${Math.floor(c.seconds / 60)}:${String(Math.round(c.seconds % 60)).padStart(2, '0')}`);
+      toast('Vídeo pujat. Revisa el títol i prem «Afegeix el vídeo».');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No s’ha pogut pujar el vídeo.', 'error');
+    } finally {
+      setUp(null);
+    }
+  };
+
   const candidates = useMemo(
     () =>
       form.category === 'general'
@@ -40,12 +72,18 @@ export function VideoManager() {
   const reset = () => {
     setForm(blank());
     setEditing(false);
+    setInfo('');
   };
 
   const save = () => {
-    if (!/^https?:\/\//i.test(form.url.trim())) return toast('Enganxa l’enllaç complet del vídeo (https://…).', 'error');
+    if (up) return toast('Espera que acabi de pujar el vídeo.', 'error');
+    if (!/^(https?:\/\/|blob:)/i.test(form.url.trim())) return toast('Enganxa l’enllaç complet del vídeo (https://…) o puja’n un.', 'error');
     if (!form.title.trim()) return toast('Posa un títol al vídeo.', 'error');
-    upsertVideo({ ...form, url: form.url.trim(), title: form.title.trim() });
+    const before = videos.find((v) => v.id === form.id);
+    // A different file replaced an uploaded one: the old file goes.
+    if (before && before.url !== form.url.trim() && parseVideo(before.url).provider === 'file') void deleteVideoFile(before.url).catch(() => {});
+    const isFile = parseVideo(form.url).provider === 'file';
+    upsertVideo({ ...form, url: form.url.trim(), title: form.title.trim(), posterUrl: isFile ? form.posterUrl : undefined, vertical: isFile ? form.vertical : undefined });
     toast(editing ? 'Vídeo actualitzat.' : 'Vídeo afegit!');
     reset();
   };
@@ -63,8 +101,22 @@ export function VideoManager() {
         }
       >
         <div className="grid gap-6 md:grid-cols-[260px_1fr]">
+          <div className="space-y-3">
           <div className="aspect-video overflow-hidden rounded-2xl border border-white/10 bg-pitch/60">
-            {parsed.thumbnail ? (
+            {up ? (
+              <div className="grid h-full place-items-center px-4 text-center text-xs text-slate-300">
+                <span className="space-y-2">
+                  <Loader2 size={26} className="mx-auto animate-spin text-amber-400" />
+                  <span className="block font-bold">{up.stage === 'compress' ? 'Comprimint' : 'Pujant'}… {Math.round(up.p * 100)}%</span>
+                  <span className="mx-auto block h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+                    <span className="block h-full bg-amber-400 transition-all" style={{ width: `${up.p * 100}%` }} />
+                  </span>
+                  <span className="block truncate text-slate-500">{up.name}</span>
+                </span>
+              </div>
+            ) : parsed.provider === 'file' ? (
+              <video key={form.url} src={form.url} poster={form.posterUrl} controls playsInline preload="metadata" className="h-full w-full bg-black object-contain" />
+            ) : parsed.thumbnail ? (
               <SmartImage key={parsed.thumbnail} src={parsed.thumbnail} alt="Previsualització" seed={form.id} className="h-full w-full object-cover" />
             ) : (
               <div className="grid h-full place-items-center px-3 text-center text-xs text-slate-500">
@@ -75,8 +127,14 @@ export function VideoManager() {
               </div>
             )}
           </div>
+          <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={(e) => void pickFile(e.target.files?.[0])} aria-label="Vídeo des del dispositiu" />
+          <button type="button" className="btn-ghost w-full" disabled={!!up} onClick={() => fileRef.current?.click()}>
+            <FileVideo size={16} /> {up ? 'Treballant…' : 'Puja un vídeo'}
+          </button>
+          <p className="text-[11px] leading-snug text-slate-500">{info || 'Es comprimeix sol abans de pujar-lo (MP4 a 720p, màxim 45 MB). Millor des de Chrome o Edge.'}</p>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Enllaç del vídeo" className="sm:col-span-2" hint="YouTube (vídeo, short o directe), TikTok o Instagram (reel).">
+            <Field label="Enllaç del vídeo" className="sm:col-span-2" hint="YouTube (vídeo, short o directe), TikTok o Instagram (reel). O puja’n un des del dispositiu i s’omple sol.">
               <input className="input" value={form.url} onChange={(e) => patch({ url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" />
             </Field>
             <Field label="Títol" className="sm:col-span-2">
@@ -129,7 +187,7 @@ export function VideoManager() {
               return (
                 <li key={v.id} className="card flex items-center gap-4 p-3">
                   <div className="aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-pitch">
-                    {p.thumbnail ? <SmartImage src={p.thumbnail} alt="" seed={v.id} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] font-bold text-slate-500">{PROVIDER_LABEL[p.provider]}</div>}
+                    {p.thumbnail || v.posterUrl ? <SmartImage src={(p.thumbnail || v.posterUrl) as string} alt="" seed={v.id} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] font-bold text-slate-500">{PROVIDER_LABEL[p.provider]}</div>}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-white">{v.title}</p>
@@ -161,11 +219,14 @@ export function VideoManager() {
       <ConfirmDialog
         open={!!removing}
         title="Elimina el vídeo"
-        message={`Vols treure «${removing?.title ?? ''}» de la web?`}
+        message={`Vols treure «${removing?.title ?? ''}» de la web?${removing && parseVideo(removing.url).provider === 'file' ? ' El fitxer pujat també s’esborrarà.' : ''}`}
         confirmLabel="Elimina"
         onCancel={() => setRemoving(null)}
         onConfirm={() => {
-          if (removing) deleteVideo(removing.id);
+          if (removing) {
+            deleteVideo(removing.id);
+            if (parseVideo(removing.url).provider === 'file') void deleteVideoFile(removing.url).catch(() => {});
+          }
           setRemoving(null);
           toast('Vídeo eliminat.');
         }}

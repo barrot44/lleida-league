@@ -305,7 +305,10 @@ function Review({ reg, onClose, onChanged }: { reg: Registration; onClose: () =>
         name: d.team.name.trim(),
         shortName,
         presidentName: d.president.name.trim(),
-        logoUrl: d.team.logoUrl,
+        // Same crest as before whose background was already removed: keep the cut-out.
+        ...(existing?.logoOriginalUrl && existing.logoOriginalUrl === d.team.logoUrl
+          ? { logoUrl: existing.logoUrl, logoOriginalUrl: existing.logoOriginalUrl }
+          : { logoUrl: d.team.logoUrl, logoOriginalUrl: undefined }),
         primaryColor: d.team.primaryColor,
         secondaryColor: d.team.secondaryColor,
         category: cat,

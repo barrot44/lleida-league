@@ -1,9 +1,12 @@
 import { uploadImage } from '@/lib/upload';
 
 /**
- * Background removal of player photos, done in the browser: no paid service, nothing leaves the device but the result.
- * Model: MODNet portrait matting (Apache-2.0, `Xenova/modnet`), downloaded once (~25 MB) and then cached by the browser.
+ * Background removal, done in the browser: no paid service, nothing leaves the device but the result.
+ * - Player photos: MODNet portrait matting (Apache-2.0, `Xenova/modnet`), downloaded once (~25 MB) and then cached.
+ * - Team crests: the plain background colour that touches the edges is removed (crests are rarely photos).
  */
+
+export type CutoutMode = 'person' | 'logo';
 
 export type CutoutProgress = { stage: 'model'; percent: number } | { stage: 'working' };
 
@@ -76,10 +79,128 @@ export async function removeBackground(src: string, onProgress?: (p: CutoutProgr
   }
 }
 
-/** Removes the background and stores the result like any other player photo. Returns the new URL. */
-export async function cutoutAndUpload(src: string, onProgress?: (p: CutoutProgress) => void): Promise<string> {
-  const png = await removeBackground(src, onProgress);
-  return uploadImage(new File([png], 'retall.png', { type: 'image/png' }), 'avatar', 'jugadors');
+function loadImg(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new PhotoError('No s’ha pogut llegir la imatge.'));
+    img.src = url;
+  });
+}
+
+/**
+ * Crest on a plain background (white, black, a colour…): flood-fills that colour from the edges, softens the border
+ * and trims the empty margins. Inner areas of the same colour that do not touch the edge are kept (part of the crest).
+ */
+export async function removeFlatBackground(src: string): Promise<Blob> {
+  const { url, free } = await readable(src);
+  try {
+    const img = await loadImg(url);
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('El navegador no pot processar la imatge.');
+    ctx.drawImage(img, 0, 0, w, h);
+    const im = ctx.getImageData(0, 0, w, h);
+    const d = im.data;
+
+    // Border pixels: is there one dominant background colour?
+    const border: number[] = [];
+    for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+    for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+    const clear = border.filter((i) => d[i * 4 + 3] < 24).length;
+    if (clear / border.length > 0.6) throw new PhotoError('Aquest escut ja no té fons.');
+    const bins = new Map<number, number[]>();
+    for (const i of border) {
+      if (d[i * 4 + 3] < 24) continue;
+      const k = ((d[i * 4] >> 5) << 6) | ((d[i * 4 + 1] >> 5) << 3) | (d[i * 4 + 2] >> 5);
+      const list = bins.get(k);
+      if (list) list.push(i);
+      else bins.set(k, [i]);
+    }
+    const top = [...bins.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+    if (top.length / border.length < 0.4) {
+      throw new PhotoError('El fons d’aquest escut no és d’un sol color, i no es pot treure automàticament. Descarrega’l, retalla’l (o busca’n un PNG sense fons) i torna’l a pujar.');
+    }
+    const bg = [0, 1, 2].map((c) => top.reduce((a, i) => a + d[i * 4 + c], 0) / top.length);
+    const dist = (p: number) => Math.hypot(d[p * 4] - bg[0], d[p * 4 + 1] - bg[1], d[p * 4 + 2] - bg[2]);
+    const T = 42;
+
+    // Flood fill from the edges through pixels close to the background colour.
+    const out = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0;
+    let tail = 0;
+    for (const i of border) {
+      if (!out[i] && (d[i * 4 + 3] < 24 || dist(i) < T)) {
+        out[i] = 1;
+        queue[tail++] = i;
+      }
+    }
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % w;
+      const y = (i - x) / w;
+      const next = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+      for (const n of next) {
+        if (n < 0 || out[n]) continue;
+        if (d[n * 4 + 3] < 24 || dist(n) < T) {
+          out[n] = 1;
+          queue[tail++] = n;
+        }
+      }
+    }
+    if (tail / (w * h) < 0.02) throw new PhotoError('No s’ha trobat cap fons per treure en aquest escut.');
+
+    // Transparent background, soft edge on the pixels that touch it (anti-aliasing).
+    for (let i = 0; i < w * h; i++) {
+      if (out[i]) {
+        d[i * 4 + 3] = 0;
+        continue;
+      }
+      const x = i % w;
+      const touches = (x > 0 && out[i - 1]) || (x < w - 1 && out[i + 1]) || (i >= w && out[i - w]) || (i < w * (h - 1) && out[i + w]);
+      if (touches) d[i * 4 + 3] = Math.min(d[i * 4 + 3], Math.round(Math.max(0, Math.min(1, (dist(i) - T * 0.6) / (T * 1.6))) * 255));
+    }
+    ctx.putImageData(im, 0, 0);
+
+    // Trim the empty margins (with a little air) so the crest fills its badge.
+    let x0 = w;
+    let y0 = h;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 16) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < 0) throw new PhotoError('Després de treure el fons no queda res de l’escut.');
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04);
+    const cw = x1 - x0 + 1 + pad * 2;
+    const ch = y1 - y0 + 1 + pad * 2;
+    const trimmed = document.createElement('canvas');
+    trimmed.width = cw;
+    trimmed.height = ch;
+    trimmed.getContext('2d')?.drawImage(canvas, x0 - pad, y0 - pad, cw, ch, 0, 0, cw, ch);
+    return await new Promise<Blob>((resolve, reject) => trimmed.toBlob((b) => (b ? resolve(b) : reject(new Error('No s’ha pogut preparar la imatge.'))), 'image/png'));
+  } finally {
+    free();
+  }
+}
+
+/** Removes the background and stores the result like any other picture of that kind. Returns the new URL. */
+export async function cutoutAndUpload(src: string, onProgress?: (p: CutoutProgress) => void, mode: CutoutMode = 'person'): Promise<string> {
+  const png = mode === 'logo' ? await removeFlatBackground(src) : await removeBackground(src, onProgress);
+  return uploadImage(new File([png], 'retall.png', { type: 'image/png' }), mode === 'logo' ? 'logo' : 'avatar', mode === 'logo' ? 'escuts' : 'jugadors');
 }
 
 /** Saves a photo on this device (works for links of other sites too). */

@@ -1,4 +1,4 @@
-export type VideoProvider = 'youtube' | 'tiktok' | 'instagram' | 'other';
+export type VideoProvider = 'youtube' | 'tiktok' | 'instagram' | 'file' | 'other';
 
 export interface ParsedVideo {
   provider: VideoProvider;
@@ -13,6 +13,8 @@ export interface ParsedVideo {
 const YT = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/;
 const TIKTOK = /tiktok\.com\/@[\w.-]+\/video\/(\d+)/;
 const INSTA = /instagram\.com\/(p|reel|reels|tv)\/([\w-]+)/;
+/** A video file: uploaded to our storage, a direct .mp4/.webm/.mov link, or (local mode) a blob. */
+const FILE = /^blob:|\/storage\/v1\/object\/public\/videos\/|\.(mp4|m4v|webm|mov)(\?|#|$)/i;
 
 export function parseVideo(url: string): ParsedVideo {
   const u = url.trim();
@@ -29,6 +31,7 @@ export function parseVideo(url: string): ParsedVideo {
   if (tk) return { provider: 'tiktok', embedUrl: `https://www.tiktok.com/embed/v2/${tk[1]}`, thumbnail: null, vertical: true };
   const ig = INSTA.exec(u);
   if (ig) return { provider: 'instagram', embedUrl: `https://www.instagram.com/${ig[1] === 'reels' ? 'reel' : ig[1]}/${ig[2]}/embed`, thumbnail: null, vertical: true };
+  if (FILE.test(u)) return { provider: 'file', embedUrl: u, thumbnail: null, vertical: false };
   return { provider: 'other', embedUrl: null, thumbnail: null, vertical: false };
 }
 
@@ -36,5 +39,6 @@ export const PROVIDER_LABEL: Record<VideoProvider, string> = {
   youtube: 'YouTube',
   tiktok: 'TikTok',
   instagram: 'Instagram',
+  file: 'Vídeo',
   other: 'Enllaç',
 };

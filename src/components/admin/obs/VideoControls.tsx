@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { supabaseEnabled } from '@/lib/supabase';
 import { Toggle } from '@/components/admin/obs/Toggle';
+import { compressVideo } from '@/lib/compress';
 import { MAX_VIDEO_MB, VIDEO_LEAD_MS, deleteVideoFile, fmtSeconds, halftimeItems, newVideoItem, readDuration, totalSeconds, uploadVideo, videoPosition } from '@/lib/videos';
 import { cn, uid } from '@/lib/utils';
 
@@ -26,7 +27,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
   const now = useNow(500);
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<Kind>('video');
-  const [upload, setUpload] = useState<{ name: string; p: number } | null>(null);
+  const [upload, setUpload] = useState<{ name: string; p: number; compressing?: boolean } | null>(null);
   const [link, setLink] = useState('');
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ObsVideoItem | null>(null);
@@ -59,8 +60,14 @@ export function VideoControls({ actions }: { actions: Actions }) {
     for (const file of Array.from(files)) {
       try {
         setUpload({ name: file.name, p: 0 });
-        const seconds = await readDuration(file);
-        const url = await uploadVideo(file, (p) => setUpload({ name: file.name, p }));
+        let src = file;
+        // Too heavy for the bucket: compressed here first, keeping 1080p for the big screen.
+        if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+          setUpload({ name: file.name, p: 0, compressing: true });
+          src = (await compressVideo(file, { maxMB: 48, maxLongSide: 1920, maxBitrate: 6_000_000, onProgress: (p) => setUpload({ name: file.name, p, compressing: true }) })).file;
+        }
+        const seconds = await readDuration(src);
+        const url = await uploadVideo(src, (p) => setUpload({ name: file.name, p }));
         const item = newVideoItem(titleFromFile(file.name), url, kind, seconds);
         set((v) => ({ ...v, library: [...v.library, item] }));
         toast(`«${item.title}» afegit (${fmtSeconds(seconds)}).`);
@@ -284,7 +291,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
           {upload ? (
             <>
               <Loader2 size={22} className="animate-spin text-amber-300" />
-              <span className="font-bold">Pujant «{upload.name}»… {Math.round(upload.p * 100)}%</span>
+              <span className="font-bold">{upload.compressing ? 'Comprimint' : 'Pujant'} «{upload.name}»… {Math.round(upload.p * 100)}%</span>
               <span className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/10">
                 <span className="block h-full bg-amber-400" style={{ width: `${upload.p * 100}%` }} />
               </span>
@@ -292,7 +299,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
           ) : (
             <>
               <Upload size={22} className="text-amber-300" />
-              <span className="font-bold">Puja {kind === 'ad' ? 'un anunci' : 'un vídeo'} (MP4, fins a {MAX_VIDEO_MB} MB)</span>
+              <span className="font-bold">Puja {kind === 'ad' ? 'un anunci' : 'un vídeo'} (MP4; si passa de {MAX_VIDEO_MB} MB es comprimeix sol)</span>
               <span className="text-xs text-slate-500">Toca per triar-lo o arrossega’l aquí. En pots triar diversos alhora.</span>
             </>
           )}

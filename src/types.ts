@@ -50,6 +50,8 @@ export interface Team {
   presidentName: string;
   /** Empty string → a crest is generated from the team colors. */
   logoUrl: string;
+  /** The crest as it was before its background was removed (kept to undo it). */
+  logoOriginalUrl?: string;
   primaryColor: string;
   secondaryColor: string;
   category: CategoryId;
@@ -136,8 +138,12 @@ export interface Referee {
 export interface VideoItem {
   id: string;
   title: string;
-  /** YouTube, TikTok or Instagram link. */
+  /** YouTube, TikTok or Instagram link, or a video file uploaded to the «videos» bucket. */
   url: string;
+  /** Thumbnail of an uploaded video file. */
+  posterUrl?: string;
+  /** Uploaded file recorded upright (9:16). */
+  vertical?: boolean;
   category: CategoryId | 'general';
   matchday?: number;
   /** Optional link to a match so the video also shows on its match sheet. */

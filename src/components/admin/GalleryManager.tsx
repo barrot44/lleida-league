@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ImagePlus, Pencil, Save, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ImagePlus, Images, Loader2, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
 import type { CategoryId, GalleryItem } from '@/types';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
@@ -8,6 +8,7 @@ import { CATEGORIES, CATEGORY_BY_ID } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { toISODate, uid } from '@/lib/utils';
+import { uploadImage } from '@/lib/upload';
 
 const blank = (): GalleryItem => ({
   id: uid('g'),
@@ -18,6 +19,135 @@ const blank = (): GalleryItem => ({
   caption: '',
   tags: [],
 });
+
+/** «IMG_2034.jpg» → «IMG 2034». */
+const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Foto';
+
+/** Many photos at once: they share category, matchday, team, date, title and tags. */
+function BulkUpload() {
+  const teams = useLeagueStore((s) => s.teams);
+  const upsertGallery = useLeagueStore((s) => s.upsertGallery);
+  const toast = useUiStore((s) => s.toast);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [meta, setMeta] = useState({ title: '', category: 'general' as CategoryId | 'general', matchday: undefined as number | undefined, teamId: undefined as string | undefined, date: toISODate(new Date()), tags: '' });
+  const [run, setRun] = useState<{ done: number; total: number; failed: string[] } | null>(null);
+  const [drag, setDrag] = useState(false);
+  const patch = (p: Partial<typeof meta>) => setMeta((m) => ({ ...m, ...p }));
+
+  const start = async (list: FileList | File[] | null) => {
+    const files = Array.from(list ?? []).filter((f) => f.type.startsWith('image/'));
+    if (fileRef.current) fileRef.current.value = '';
+    if (!files.length) return toast('Tria una o més imatges (JPG, PNG o WebP).', 'error');
+    const tags = meta.tags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean);
+    const failed: string[] = [];
+    let done = 0;
+    let next = 0;
+    setRun({ done: 0, total: files.length, failed });
+    // Three at a time: quick, without choking a phone connection.
+    const worker = async () => {
+      while (next < files.length) {
+        const i = next++;
+        const file = files[i];
+        try {
+          const imageUrl = await uploadImage(file, 'photo', 'galeria');
+          const title = meta.title.trim() ? (files.length > 1 ? `${meta.title.trim()} (${i + 1})` : meta.title.trim()) : titleFromFile(file.name);
+          upsertGallery({ id: uid('g'), title, imageUrl, category: meta.category, matchday: meta.matchday, teamId: meta.teamId, date: meta.date, caption: '', tags });
+        } catch {
+          failed.push(file.name);
+        }
+        done++;
+        setRun({ done, total: files.length, failed: [...failed] });
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setRun(null);
+    const ok = files.length - failed.length;
+    if (failed.length) toast(`${ok} fotos afegides. No s’han pogut pujar: ${failed.slice(0, 4).join(', ')}${failed.length > 4 ? '…' : ''}`, 'error');
+    else toast(`${ok} ${ok === 1 ? 'foto afegida' : 'fotos afegides'} a la galeria!`);
+  };
+
+  const busy = !!run;
+  return (
+    <SectionCard title="Puja moltes fotos alhora">
+      <div className="grid gap-5 md:grid-cols-[260px_1fr]">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            if (!busy) void start(e.dataTransfer.files);
+          }}
+          className={`grid aspect-[4/3] place-items-center rounded-2xl border-2 border-dashed px-4 text-center transition ${drag ? 'border-amber-400 bg-amber-400/10' : 'border-white/15 bg-pitch/60 hover:border-amber-400/60'}`}
+        >
+          {run ? (
+            <span className="space-y-2 text-sm text-slate-300">
+              <Loader2 size={30} className="mx-auto animate-spin text-amber-400" />
+              <span className="block font-bold">Pujant {Math.min(run.done + 1, run.total)} de {run.total}…</span>
+              <span className="mx-auto block h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full bg-amber-400 transition-all" style={{ width: `${(run.done / run.total) * 100}%` }} />
+              </span>
+            </span>
+          ) : (
+            <span className="space-y-2 text-sm text-slate-400">
+              <Images size={34} className="mx-auto text-amber-400" />
+              <span className="block font-bold text-white">Tria o arrossega les fotos</span>
+              <span className="block text-xs">Totes les que vulguis de cop. Es redueixen soles abans de pujar-les.</span>
+            </span>
+          )}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void start(e.target.files)} aria-label="Fotos per a la galeria" />
+        <div className="grid content-start gap-4 sm:grid-cols-2">
+          <Field label="Títol (opcional)" hint="Buit = el nom de cada fitxer. Amb títol: «Títol (1)», «Títol (2)»…">
+            <input className="input" value={meta.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Jornada 5 · Senior" />
+          </Field>
+          <Field label="Categoria">
+            <select className="input" value={meta.category} onChange={(e) => patch({ category: e.target.value as CategoryId | 'general', teamId: undefined })}>
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+              <option value="general">General</option>
+            </select>
+          </Field>
+          <Field label="Jornada (opcional)">
+            <input type="number" min={1} className="input" value={meta.matchday ?? ''} onChange={(e) => patch({ matchday: e.target.value ? Number(e.target.value) : undefined })} />
+          </Field>
+          <Field label="Equip (opcional)">
+            <select className="input" value={meta.teamId ?? ''} onChange={(e) => patch({ teamId: e.target.value || undefined })}>
+              <option value="">—</option>
+              {teams
+                .filter((t) => meta.category === 'general' || t.category === meta.category)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <Field label="Data">
+            <input type="date" className="input" value={meta.date} onChange={(e) => patch({ date: e.target.value })} />
+          </Field>
+          <Field label="Etiquetes (separades per comes)">
+            <input className="input" value={meta.tags} onChange={(e) => patch({ tags: e.target.value })} placeholder="grada, ambient" />
+          </Field>
+          <div className="sm:col-span-2">
+            <button type="button" className="btn-gold" disabled={busy} onClick={() => fileRef.current?.click()}>
+              <Upload size={16} /> {busy ? 'Pujant…' : 'Tria les fotos'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
 
 export function GalleryManager() {
   const gallery = useLeagueStore((s) => s.gallery);
@@ -61,6 +191,7 @@ export function GalleryManager() {
 
   return (
     <div className="space-y-6">
+      {!editing && <BulkUpload />}
       <SectionCard
         title={editing ? 'Edita la foto' : 'Afegeix una foto'}
         actions={

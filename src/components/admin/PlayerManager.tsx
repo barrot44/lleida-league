@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Loader2, Pencil, Plus, Save, Trash2, Undo2, Wand2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import type { Player, PlayerStats, Position } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -11,57 +11,8 @@ import { emptyStats } from '@/lib/standings';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { dorsalLabel, parseDorsal, uid } from '@/lib/utils';
-import { cutoutAndUpload, downloadPhoto, type CutoutProgress } from '@/lib/cutout';
-
-const progressText = (p: CutoutProgress | null) => (!p ? '' : p.stage === 'model' ? `Preparant el retallador… ${p.percent}%` : 'Traient el fons…');
-
-/** Remove the background / bring the original back / save the photo on this device. */
-function PhotoTools({ player, onChange }: { player: Player; onChange: (x: Partial<Player>) => void }) {
-  const toast = useUiStore((s) => s.toast);
-  const [progress, setProgress] = useState<CutoutProgress | null>(null);
-  const [busy, setBusy] = useState(false);
-  if (!player.photoUrl) return null;
-
-  const cut = async () => {
-    setBusy(true);
-    setProgress(null);
-    try {
-      const url = await cutoutAndUpload(player.photoUrl, setProgress);
-      onChange({ photoUrl: url, photoOriginalUrl: player.photoOriginalUrl ?? player.photoUrl });
-      toast('Fons tret. Desa el jugador per guardar-ho.', 'success');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'No s’ha pogut treure el fons.', 'error');
-    } finally {
-      setBusy(false);
-      setProgress(null);
-    }
-  };
-  const download = async () => {
-    try {
-      await downloadPhoto(player.photoUrl, player.name || 'jugador');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'No s’ha pogut descarregar la foto.', 'error');
-    }
-  };
-
-  return (
-    <div className="flex w-[170px] flex-col gap-1.5">
-      {!player.photoOriginalUrl && (
-        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void cut()}>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />} {busy ? progressText(progress) || 'Un moment…' : 'Treu el fons'}
-        </button>
-      )}
-      {player.photoOriginalUrl && (
-        <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => onChange({ photoUrl: player.photoOriginalUrl as string, photoOriginalUrl: undefined })}>
-          <Undo2 size={14} /> Foto original
-        </button>
-      )}
-      <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" disabled={busy} onClick={() => void download()}>
-        <Download size={14} /> Descarrega
-      </button>
-    </div>
-  );
-}
+import { cutoutAndUpload, type CutoutProgress } from '@/lib/cutout';
+import { CutoutTools, progressText } from '@/components/admin/CutoutTools';
 
 const STAT_FIELDS: { key: keyof PlayerStats; label: string }[] = [
   { key: 'matchesPlayed', label: 'Jugats' },
@@ -101,7 +52,7 @@ function PlayerEditor({ initial, isNew, onClose }: { initial: Player; isNew: boo
           <div className="flex flex-col items-center gap-2">
             <PlayerAvatar player={p} team={team} size={110} />
             <p className="text-xs text-slate-500">Previsualització</p>
-            <PhotoTools player={p} onChange={patch} />
+            <CutoutTools mode="person" url={p.photoUrl} originalUrl={p.photoOriginalUrl} name={p.name} onChange={(photoUrl, photoOriginalUrl) => patch({ photoUrl, photoOriginalUrl })} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nom" className="sm:col-span-2">
