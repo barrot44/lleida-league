@@ -257,18 +257,19 @@ export function ObsStudio() {
           <SizeControls />
         </div>
         <div className="min-w-0 space-y-6">
-          <SituationsControls actions={actions} />
+          {/* Most used first: graphics, cards, dice, MVP vote, match situations, ads and the bottom bar. */}
+          <GraphicsControls actions={actions} />
           <PowerCardsControls actions={actions} />
           <DiceControls actions={actions} />
-          <GraphicsControls actions={actions} />
-          <PredictionControls actions={actions} />
           <MvpPollControls actions={actions} />
+          <SituationsControls actions={actions} />
+          <VideoControls actions={actions} />
+          <TickerControls actions={actions} />
+          <PredictionControls actions={actions} />
           <LowerThirdControls actions={actions} />
           <ScreenControls actions={actions} />
-          <TickerControls actions={actions} />
           <BrandControls actions={actions} />
           <NotifyControls actions={actions} />
-          <VideoControls actions={actions} />
         </div>
       </div>
 

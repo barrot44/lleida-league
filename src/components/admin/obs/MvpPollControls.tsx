@@ -39,11 +39,12 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
   const poll = open ?? last;
   const tally = useTally(poll?.id, 3000);
   const [title, setTitle] = useState('Vota l’MVP del partit');
-  const [excluded, setExcluded] = useState<string[]>([]);
+  // Nobody is a candidate until picked: the admin chooses who goes into the vote.
   const [busy, setBusy] = useState(false);
 
   const squad = useMemo(() => players.filter((p) => p.teamId === sb.home?.id || p.teamId === sb.away?.id).sort((a, b) => (a.teamId === b.teamId ? squadOrder(a, b) : a.teamId === sb.home?.id ? -1 : 1)), [players, sb.home?.id, sb.away?.id]);
-  const chosen = squad.filter((p) => !excluded.includes(p.id));
+  const [picked, setPicked] = useState<string[]>([]);
+  const chosen = squad.filter((p) => picked.includes(p.id));
   const linked = matches.find((m) => m.id === sb.matchId);
   const { rows, total } = poll ? ranked(poll, tally) : { rows: [], total: 0 };
   const url = voteUrl();
@@ -69,6 +70,7 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
       if (candidates.length < 2) throw new Error('Calen com a mínim 2 jugadors candidats (tria els equips al marcador).');
       const p = await openPoll({ matchId: sb.matchId, title: title.trim() || 'Vota l’MVP del partit', candidates });
       setLast(p);
+      setPicked([]);
       setView('strip', p);
       toast('Votació oberta! Ja es pot votar des de la web.');
       autoNotify('poll', useObsStore.getState().state, p.title);
@@ -140,15 +142,29 @@ export function MvpPollControls({ actions }: { actions: Actions }) {
             <p className="text-xs text-slate-500">Tria els dos equips al marcador per tenir candidats.</p>
           ) : (
             <div>
-              <p className="mb-1.5 text-[11px] text-slate-500">Candidats ({chosen.length}). Toca per treure’n o tornar-ne a posar.</p>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-slate-500">
+                  Toca els jugadors que vols com a candidats: <strong className="text-slate-300">{chosen.length} triats</strong>
+                  {chosen.length < 2 && ' (mínim 2)'}.
+                </p>
+                <span className="flex gap-1">
+                  <button type="button" className="rounded-md px-2 py-0.5 text-[11px] font-bold text-slate-400 hover:bg-white/5 hover:text-white" onClick={() => setPicked(squad.map((p) => p.id))}>
+                    Tots
+                  </button>
+                  <button type="button" className="rounded-md px-2 py-0.5 text-[11px] font-bold text-slate-400 hover:bg-white/5 hover:text-white disabled:opacity-40" disabled={!picked.length} onClick={() => setPicked([])}>
+                    Cap
+                  </button>
+                </span>
+              </div>
               <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
                 {squad.map((p) => {
-                  const on = !excluded.includes(p.id);
+                  const on = picked.includes(p.id);
                   return (
                     <button
                       key={p.id}
-                      onClick={() => setExcluded((x) => (on ? [...x, p.id] : x.filter((id) => id !== p.id)))}
-                      className={cn('rounded-lg border px-2 py-1 text-xs font-bold transition', on ? (p.teamId === sb.home?.id ? 'border-amber-400/60 bg-amber-400/10 text-amber-100' : 'border-cyan-400/60 bg-cyan-400/10 text-cyan-100') : 'border-white/10 text-slate-500 line-through')}
+                      aria-pressed={on}
+                      onClick={() => setPicked((x) => (on ? x.filter((id) => id !== p.id) : [...x, p.id]))}
+                      className={cn('rounded-lg border px-2 py-1 text-xs font-bold transition', on ? (p.teamId === sb.home?.id ? 'border-amber-400/60 bg-amber-400/10 text-amber-100' : 'border-cyan-400/60 bg-cyan-400/10 text-cyan-100') : 'border-white/10 text-slate-400 hover:border-white/25 hover:text-white')}
                     >
                       {dorsalLabel(p.dorsal)} {p.name}
                     </button>
