@@ -7,16 +7,21 @@ interface Props {
   height: number;
   filename: string;
   caption: string;
+  /** Label above the caption box. */
+  captionLabel?: string;
+  /** JPG for photos-heavy or size-limited uses (YouTube thumbnails must be under 2 MB). */
+  type?: 'png' | 'jpeg';
   children: ReactNode;
 }
 
 /** Scaled live preview of a 1080-px artwork + PNG export, native share sheet and caption copy. */
-export function SocialCard({ width, height, filename, caption, children }: Props) {
+export function SocialCard({ width, height, filename, caption, captionLabel = 'Text suggerit per a la publicació', type = 'png', children }: Props) {
   const toast = useUiStore((s) => s.toast);
   const wrapRef = useRef<HTMLDivElement>(null);
   const nodeRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.3);
   const [busy, setBusy] = useState<'download' | 'share' | null>(null);
+  const ext = type === 'jpeg' ? 'jpg' : 'png';
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
 
   useEffect(() => {
@@ -31,10 +36,11 @@ export function SocialCard({ width, height, filename, caption, children }: Props
 
   const render = async (): Promise<string> => {
     if (!nodeRef.current) throw new Error('No hi ha res a exportar.');
-    const { toPng } = await import('html-to-image');
+    const { toJpeg, toPng } = await import('html-to-image');
+    const make = type === 'jpeg' ? (n: HTMLElement, o: Parameters<typeof toPng>[1]) => toJpeg(n, { ...o, quality: 0.92, backgroundColor: '#060912' }) : toPng;
     // First pass warms up fonts/images (otherwise some browsers export them blank).
-    await toPng(nodeRef.current, { width, height, pixelRatio: 1, style: { transform: 'none' } }).catch(() => undefined);
-    return toPng(nodeRef.current, { width, height, pixelRatio: 1, cacheBust: true, style: { transform: 'none' } });
+    await make(nodeRef.current, { width, height, pixelRatio: 1, style: { transform: 'none' } }).catch(() => undefined);
+    return make(nodeRef.current, { width, height, pixelRatio: 1, cacheBust: true, style: { transform: 'none' } });
   };
 
   const download = async () => {
@@ -43,7 +49,7 @@ export function SocialCard({ width, height, filename, caption, children }: Props
       const url = await render();
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${filename}.png`;
+      a.download = `${filename}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -60,7 +66,7 @@ export function SocialCard({ width, height, filename, caption, children }: Props
     try {
       const url = await render();
       const blob = await (await fetch(url)).blob();
-      const file = new File([blob], `${filename}.png`, { type: 'image/png' });
+      const file = new File([blob], `${filename}.${ext}`, { type: `image/${type}` });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text: caption });
       } else {
@@ -94,7 +100,7 @@ export function SocialCard({ width, height, filename, caption, children }: Props
 
       <div className="flex flex-wrap justify-center gap-3">
         <button className="btn-gold" onClick={() => void download()} disabled={busy !== null}>
-          {busy === 'download' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Descarrega PNG
+          {busy === 'download' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Descarrega {ext.toUpperCase()}
         </button>
         {canShareFiles && (
           <button className="btn-ghost" onClick={() => void share()} disabled={busy !== null}>
@@ -107,7 +113,7 @@ export function SocialCard({ width, height, filename, caption, children }: Props
       </div>
 
       <label className="block">
-        <span className="label">Text suggerit per a la publicació</span>
+        <span className="label">{captionLabel}</span>
         <textarea readOnly value={caption} rows={6} className="input min-h-[130px] resize-y text-[13px] leading-relaxed" onFocus={(e) => e.currentTarget.select()} />
       </label>
     </div>

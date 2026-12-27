@@ -192,6 +192,9 @@ export function VideoTag({ info }: { info: { label: string; title: string } }) {
   );
 }
 
+/** The vote page is linked from the description of the YouTube video, so that is what its QR caption points to. */
+const isVoteUrl = (url: string) => /\/vota\/?(\?.*)?$/.test(url);
+
 /** Corner QR to the website (or the vote page). */
 export function QrCorner({ url, label, bottom, compact }: { url: string; label: string; bottom: number; compact?: boolean }) {
   // Just the code and a short caption: takes as little of the picture as possible.
@@ -208,6 +211,7 @@ export function QrCorner({ url, label, bottom, compact }: { url: string; label: 
           <QrCode value={url} size={132} border={1} />
         </div>
         <p className="text-[19px] font-black uppercase leading-none tracking-wide text-amber-300">{label}</p>
+        {isVoteUrl(url) && <p className="max-w-[140px] text-center text-[12px] font-bold leading-tight text-slate-400">o enllaç a la descripció</p>}
       </motion.div>
     );
   return (
@@ -224,7 +228,7 @@ export function QrCorner({ url, label, bottom, compact }: { url: string; label: 
       <div className="max-w-[300px] leading-tight">
         <p className="text-[16px] font-bold uppercase tracking-[0.28em] text-amber-300">Escaneja’m</p>
         <p className="mt-1 text-[32px] font-black uppercase leading-[0.95] text-white">{label}</p>
-        <p className="mt-2 truncate text-[17px] font-bold text-slate-400">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+        <p className={`mt-2 text-[17px] font-bold text-slate-400 ${isVoteUrl(url) ? 'leading-tight' : 'truncate'}`}>{isVoteUrl(url) ? 'o enllaç a la descripció del vídeo' : url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
       </div>
     </motion.div>
   );

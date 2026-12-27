@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Check, Copy, SquarePlay } from 'lucide-react';
+import { Check, Copy, ImageDown, SquarePlay } from 'lucide-react';
 import type { Match } from '@/types';
 import { CATEGORY_BY_ID } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { YT_TITLE_MAX, youtubeLiveDescription, youtubeLiveTitle } from '@/lib/youtube';
+import { LiveThumbnailModal } from '@/components/admin/LiveThumbnail';
 import { cn } from '@/lib/utils';
 
 /** «2026-12-28» → «28/12». */
@@ -40,6 +41,10 @@ export function YoutubeTitles({ matches, currentId, className }: Props) {
   const teams = useLeagueStore((s) => s.teams);
   const toast = useUiStore((s) => s.toast);
   const [copied, setCopied] = useState<string | null>(null);
+  const [thumbFor, setThumbFor] = useState<Match | null>(null);
+  const teamOf = (id: string) => teams.find((t) => t.id === id);
+  const thumbHome = thumbFor && teamOf(thumbFor.homeTeamId);
+  const thumbAway = thumbFor && teamOf(thumbFor.awayTeamId);
 
   const copy = async (key: string, text: string) => {
     if (await copyText(text)) {
@@ -60,7 +65,7 @@ export function YoutubeTitles({ matches, currentId, className }: Props) {
         </button>
       </div>
       <p className="mb-3 text-xs text-slate-500">
-        Un títol per a cada directe. La descripció és la mateixa per a tots: diu que l’MVP es vota amb el QR de la pantalla o amb l’enllaç.
+        Un títol i una miniatura per a cada directe. La descripció és la mateixa per a tots: diu que l’MVP es vota amb el QR de la pantalla o amb l’enllaç.
       </p>
       {matches.length === 0 ? (
         <p className="rounded-xl bg-black/20 px-3 py-3 text-sm text-slate-500">No hi ha cap partit pendent. Quan n’hi hagi de programats, aquí sortirà el títol de cada directe.</p>
@@ -81,6 +86,16 @@ export function YoutubeTitles({ matches, currentId, className }: Props) {
                   {title}
                 </span>
                 <span className={cn('shrink-0 text-[10px] tabular-nums', title.length > YT_TITLE_MAX - 10 ? 'text-amber-300' : 'text-slate-600')}>{title.length}</span>
+                <button
+                  type="button"
+                  className="btn-ghost shrink-0 !px-2.5 !py-2 text-xs"
+                  aria-label={`Miniatura del directe ${title}`}
+                  title="Miniatura per a YouTube (1280 × 720)"
+                  disabled={!teamOf(m.homeTeamId) || !teamOf(m.awayTeamId)}
+                  onClick={() => setThumbFor(m)}
+                >
+                  <ImageDown size={14} /> <span className="hidden sm:inline">Miniatura</span>
+                </button>
                 <button type="button" className="btn-ghost shrink-0 !p-2" aria-label={`Copia el títol del directe ${title}`} onClick={() => void copy(key, title)}>
                   {copied === key ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
                 </button>
@@ -89,6 +104,7 @@ export function YoutubeTitles({ matches, currentId, className }: Props) {
           })}
         </ul>
       )}
+      {thumbFor && thumbHome && thumbAway && <LiveThumbnailModal match={thumbFor} home={thumbHome} away={thumbAway} open onClose={() => setThumbFor(null)} />}
     </section>
   );
 }
