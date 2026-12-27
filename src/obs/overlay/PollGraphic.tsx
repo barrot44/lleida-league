@@ -80,7 +80,7 @@ export function PollGraphic({ g, accent }: { g: G; accent: string }) {
             <QrCode value={g.voteUrl} size={300} border={1} />
           </motion.div>
           {/* Viewers of the stream find the link in the video description (the same one for every live). */}
-          <p className="mt-4 text-[22px] font-bold leading-tight text-slate-300">o entra a l’enllaç de la descripció del vídeo</p>
+          <p className="mt-4 text-[22px] font-bold leading-tight text-slate-300">o vota amb l’enllaç de la descripció del directe</p>
           <p className="mt-5 leading-none">
             <span className="digital block text-[80px]" style={goldText}>
               {total}

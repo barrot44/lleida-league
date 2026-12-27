@@ -79,7 +79,7 @@ function PollStrip({ it }: { it: PollItem }) {
           <span className="flex items-center gap-1 text-[13px] font-black uppercase tracking-[0.14em] text-amber-300">
             <Smartphone size={13} /> Vota
           </span>
-          <span className="text-center text-[11px] font-bold leading-tight text-slate-400">o enllaç a la descripció</span>
+          <span className="text-center text-[11px] font-bold leading-tight text-slate-300">o amb l’enllaç de la descripció del directe</span>
         </div>
       )}
     </div>

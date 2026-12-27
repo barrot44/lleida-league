@@ -192,7 +192,7 @@ export function VideoTag({ info }: { info: { label: string; title: string } }) {
   );
 }
 
-/** The vote page is linked from the description of the YouTube video, so that is what its QR caption points to. */
+/** The vote page is linked from the description of the YouTube live, so the QR caption says you can also vote from there. */
 const isVoteUrl = (url: string) => /\/vota\/?(\?.*)?$/.test(url);
 
 /** Corner QR to the website (or the vote page). */
@@ -211,7 +211,11 @@ export function QrCorner({ url, label, bottom, compact }: { url: string; label: 
           <QrCode value={url} size={132} border={1} />
         </div>
         <p className="text-[19px] font-black uppercase leading-none tracking-wide text-amber-300">{label}</p>
-        {isVoteUrl(url) && <p className="max-w-[140px] text-center text-[12px] font-bold leading-tight text-slate-400">o enllaç a la descripció</p>}
+        {isVoteUrl(url) && (
+          <p className="max-w-[150px] text-center text-[15px] font-bold leading-[1.1] text-slate-200">
+            També amb l’enllaç de la <span className="text-amber-300">descripció del directe</span>
+          </p>
+        )}
       </motion.div>
     );
   return (
@@ -228,7 +232,7 @@ export function QrCorner({ url, label, bottom, compact }: { url: string; label: 
       <div className="max-w-[300px] leading-tight">
         <p className="text-[16px] font-bold uppercase tracking-[0.28em] text-amber-300">Escaneja’m</p>
         <p className="mt-1 text-[32px] font-black uppercase leading-[0.95] text-white">{label}</p>
-        <p className={`mt-2 text-[17px] font-bold text-slate-400 ${isVoteUrl(url) ? 'leading-tight' : 'truncate'}`}>{isVoteUrl(url) ? 'o enllaç a la descripció del vídeo' : url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+        <p className={`mt-2 text-[17px] font-bold text-slate-400 ${isVoteUrl(url) ? 'leading-tight' : 'truncate'}`}>{isVoteUrl(url) ? 'També pots votar amb l’enllaç de la descripció del directe' : url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
       </div>
     </motion.div>
   );

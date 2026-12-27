@@ -1,11 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, CalendarDays, ClipboardList, Crown, EyeOff, LayoutGrid, Medal, Send, Star, Swords, Trophy, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, ClipboardList, Crown, EyeOff, LayoutGrid, Medal, Send, Swords, Trophy } from 'lucide-react';
 import type { Player, Team } from '@/types';
-import { editionOf } from '@/lib/cardArt';
 import { balances, usesLleidalitos } from '@/lib/lleidalitos';
-import { walkoutDuration } from '@/obs/overlay/Walkout';
 import type { ObsGraphic, ObsGraphicKind, PresidentStats } from '@/obs/types';
-import { buildResults, buildStandings, categoryLabel, playerSnap, playerStatsSnap, squadOrder, summaryEvents, teamSnap } from '@/obs/state';
+import { buildResults, buildStandings, categoryLabel, playerSnap, squadOrder, summaryEvents, teamSnap } from '@/obs/state';
 import { useObsStore } from '@/obs/useObsStore';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { CATEGORY_BY_ID, POSITION_SHORT } from '@/config/site';
@@ -26,8 +24,6 @@ const AUTO_HIDE = [
   [30, '30 s'],
 ] as const;
 
-const PLAYER_TITLES = ['MVP del partit', 'Jugador destacat', 'Golejador del partit', 'Jugador de la jornada', 'El president'];
-
 interface TileProps {
   icon: ReactNode;
   title: string;
@@ -37,11 +33,9 @@ interface TileProps {
   disabled?: boolean;
   /** Text of the main button (default «Mostra»). */
   showLabel?: string;
-  /** A second way of showing it (e.g. big instead of under the scoreboard). */
-  secondary?: { label: string; onClick: () => void };
 }
 
-function Tile({ icon, title, active, onShow, children, disabled, showLabel = 'Mostra', secondary }: TileProps) {
+function Tile({ icon, title, active, onShow, children, disabled, showLabel = 'Mostra' }: TileProps) {
   return (
     <div className={cn('flex flex-col gap-3 rounded-2xl border p-3.5 transition', active ? 'border-amber-400/70 bg-amber-400/[0.07] shadow-glow' : 'border-white/[0.08] bg-white/[0.03]')}>
       <div className="flex items-center justify-between gap-2">
@@ -51,21 +45,16 @@ function Tile({ icon, title, active, onShow, children, disabled, showLabel = 'Mo
         {active && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">En antena</span>}
       </div>
       {children}
-      <div className={cn('mt-auto grid gap-2', secondary && 'grid-cols-[1fr_auto]')}>
+      <div className="mt-auto grid gap-2">
         <button className={active ? 'btn-ghost' : 'btn-gold'} disabled={disabled} onClick={onShow}>
-          <Send size={15} /> {active && !secondary ? 'Torna a mostrar' : showLabel}
+          <Send size={15} /> {active ? 'Torna a mostrar' : showLabel}
         </button>
-        {secondary && (
-          <button className="btn-ghost" disabled={disabled} onClick={secondary.onClick}>
-            {secondary.label}
-          </button>
-        )}
       </div>
     </div>
   );
 }
 
-/** Central graphics: lineups, preview, featured player, tables, results and match summary. */
+/** Central graphics: preview, presidents, lineups, tables, results and match summary. */
 export function GraphicsControls({ actions }: { actions: Actions }) {
   const state = useObsStore((s) => s.state);
   const sb = state.scoreboard;
@@ -79,8 +68,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
   const [autoHide, setAutoHide] = useState(0);
   const [lineupSide, setLineupSide] = useState<Side>('home');
   const [starters, setStarters] = useState<Record<Side, string[]>>({ home: [], away: [] });
-  const [playerId, setPlayerId] = useState('');
-  const [playerTitle, setPlayerTitle] = useState(PLAYER_TITLES[0]);
   const [tableSize, setTableSize] = useState<'all' | 'top8'>('all');
   const [scorersSize, setScorersSize] = useState(5);
   const category = sb.category;
@@ -98,10 +85,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
     }),
     [players, sb.home?.id, sb.away?.id],
   );
-  const matchPlayers = [...squads.home, ...squads.away];
   const catPlayers = useMemo(() => players.filter((p) => teams.find((t) => t.id === p.teamId)?.category === category), [players, teams, category]);
-  const pickable = matchPlayers.length ? matchPlayers : catPlayers;
-  const featured = players.find((p) => p.id === playerId) ?? pickable[0];
 
   const main = state.main;
   const onAir = (kind: ObsGraphicKind, extra?: (g: ObsGraphic) => boolean) => main.visible && main.graphic?.kind === kind && (!extra || extra(main.graphic));
@@ -131,25 +115,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
     const chosen = starters[lineupSide].map((id) => squad.find((p) => p.id === id)).filter((p): p is Player => !!p);
     const bench = squad.filter((p) => !chosen.includes(p));
     show({ kind: 'lineup', team: teamSnap(team), starters: chosen.map(playerSnap), bench: bench.map(playerSnap), title: chosen.length ? 'Quintet inicial' : 'Plantilla' });
-  };
-
-  /** Player presentation: the chosen starters of that side, or the whole squad. */
-  const showWalkout = (side: Side) => {
-    const team = side === 'home' ? homeTeam : awayTeam;
-    if (!team) return needTeams();
-    const squad = squads[side];
-    const chosen = starters[side].map((id) => squad.find((p) => p.id === id)).filter((p): p is Player => !!p);
-    const list = (chosen.length ? chosen : squad).slice(0, 12);
-    if (!list.length) return toast('Aquest equip no té jugadors.', 'error');
-    show(
-      {
-        kind: 'walkout',
-        team: teamSnap(team),
-        title: chosen.length ? 'Quintet inicial' : 'Plantilla',
-        players: list.map((p) => ({ player: p, edition: editionOf(p, catPlayers) })),
-      },
-      Math.ceil(walkoutDuration(list.length)),
-    );
   };
 
   const showPresidents = () => {
@@ -192,8 +157,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
     });
   };
 
-  const [previewStyle, setPreviewStyle] = useState<'classic' | 'epic'>('epic');
-
   const showPreview = () => {
     if (!homeTeam || !awayTeam) return needTeams();
     const table = buildStandings({ teams, matches }, homeTeam.category);
@@ -208,24 +171,8 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
       categoryLabel: categoryLabel(homeTeam.category),
       homeRow: table.find((r) => r.team.id === homeTeam.id) ?? null,
       awayRow: table.find((r) => r.team.id === awayTeam.id) ?? null,
-      style: previewStyle,
+      style: 'classic',
     });
-  };
-
-  /** Under the scoreboard (compact) or as the big central card. */
-  const showPlayer = (where: 'under' | 'big') => {
-    if (!featured) return toast('No hi ha jugadors per mostrar.', 'error');
-    const team = teams.find((t) => t.id === featured.teamId);
-    if (!team) return;
-    let matchLine = '';
-    if (linked) {
-      const g = linked.events.filter((e) => e.type === 'goal' && e.playerId === featured.id).length;
-      const parts = [g ? `${g} ${g === 1 ? 'gol' : 'gols'}` : '', linked.mvpPlayerId === featured.id ? 'MVP' : ''].filter(Boolean);
-      if (parts.length) matchLine = `En aquest partit: ${parts.join(' · ')}`;
-    }
-    const item = { kind: 'player' as const, player: playerSnap(featured), team: teamSnap(team), title: playerTitle.trim() || 'Jugador destacat', stats: playerStatsSnap(featured), matchLine };
-    if (where === 'big') show(item);
-    else actions.showStrip(item, autoHide || 15);
   };
 
   const showStandings = () => {
@@ -297,18 +244,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
       <div className="grid gap-3 md:grid-cols-2">
         <Tile icon={<Swords size={18} />} title="Prèvia del partit" active={onAir('preview')} onShow={showPreview}>
           <p className="text-xs text-slate-400">Els dos escuts cara a cara, posició a la taula, ratxa i data del partit.</p>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-pitch/60 p-1">
-            {(
-              [
-                ['epic', 'Pantalla completa'],
-                ['classic', 'Clàssica'],
-              ] as const
-            ).map(([k, label]) => (
-              <button key={k} onClick={() => setPreviewStyle(k)} className={cn('rounded-lg px-2 py-1.5 text-xs font-bold transition', previewStyle === k ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white')}>
-                {label}
-              </button>
-            ))}
-          </div>
         </Tile>
         <Tile icon={<Crown size={18} />} title="Cara a cara de presidents" active={onAir('presidents')} onShow={showPresidents}>
           <p className="text-xs text-slate-400">Els dos presidents amb Lleidalitos, títols, posició, ratxa i els seus duels anteriors. La foto es posa a Equips.</p>
@@ -339,25 +274,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
             <p className="text-xs text-slate-500">Tria els equips al marcador per veure’n els jugadors.</p>
           )}
         </Tile>
-        <div className={cn('flex flex-col gap-3 rounded-2xl border p-3.5 transition', onAir('walkout') ? 'border-amber-400/70 bg-amber-400/[0.07] shadow-glow' : 'border-white/[0.08] bg-white/[0.03]')}>
-          <span className="flex items-center justify-between gap-2 font-display text-base font-black uppercase tracking-wide text-white">
-            <span className="flex items-center gap-2">
-              <span className="text-amber-400">
-                <Users size={18} />
-              </span>
-              Presentació de jugadors
-            </span>
-            {onAir('walkout') && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">En antena</span>}
-          </span>
-          <p className="text-xs text-slate-400">Un a un amb la seva carta. Fa servir els titulars triats a «Alineació» (o tota la plantilla) i s’amaga sol en acabar.</p>
-          <div className="mt-auto grid grid-cols-2 gap-2">
-            {(['home', 'away'] as const).map((s) => (
-              <button key={s} className="btn-gold !px-2" onClick={() => showWalkout(s)} disabled={!(s === 'home' ? sb.home : sb.away)}>
-                <Send size={14} /> {(s === 'home' ? sb.home?.shortName : sb.away?.shortName) ?? (s === 'home' ? 'Local' : 'Visitant')}
-              </button>
-            ))}
-          </div>
-        </div>
         <Tile icon={<ClipboardList size={18} />} title="Resum (descans / final)" active={onAir('summary')} onShow={showSummary}>
           <p className="text-xs text-slate-400">Marcador amb golejadors i targetes{linked ? ' del partit carregat' : ''}. El títol segueix la part: Descans o Final.</p>
         </Tile>
@@ -369,29 +285,6 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
               </option>
             ))}
           </select>
-        </Tile>
-        <Tile
-          icon={<Star size={18} />}
-          title="Jugador destacat / MVP"
-          active={onAir('player') || stripOn('player')}
-          onShow={() => showPlayer('under')}
-          showLabel="Sota el marcador"
-          disabled={!featured}
-          secondary={{ label: 'Gran', onClick: () => showPlayer('big') }}
-        >
-          <select className="input !py-2" value={featured?.id ?? ''} onChange={(e) => setPlayerId(e.target.value)} aria-label="Jugador">
-            {pickable.map((p) => (
-              <option key={p.id} value={p.id}>
-                #{dorsalLabel(p.dorsal)} {p.name} · {teams.find((t) => t.id === p.teamId)?.shortName}
-              </option>
-            ))}
-          </select>
-          <input className="input !py-2" list="obs-player-titles" value={playerTitle} onChange={(e) => setPlayerTitle(e.target.value)} aria-label="Títol" placeholder="Títol del gràfic" />
-          <datalist id="obs-player-titles">
-            {PLAYER_TITLES.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
         </Tile>
         <Tile icon={<Medal size={18} />} title="Golejadors" active={onAir('scorers')} onShow={showScorers}>
           <select className="input !py-2" value={scorersSize} onChange={(e) => setScorersSize(Number(e.target.value))} aria-label="Quants">

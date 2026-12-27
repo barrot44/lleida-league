@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Loader2, X } from 'lucide-react';
 import type { GalleryItem } from '@/types';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { largeImage } from '@/lib/images';
 import { formatDateShort } from '@/lib/utils';
+import { useUiStore } from '@/store/useUiStore';
 
 interface Props {
   items: GalleryItem[];
@@ -13,11 +14,26 @@ interface Props {
   onIndexChange: (i: number | null) => void;
 }
 
-/** Full-screen photo viewer with keyboard (←/→/Esc), swipe and thumbnail navigation. */
+/** Full-screen photo viewer with keyboard (←/→/Esc), swipe and thumbnail navigation. Every photo can be downloaded. */
 export function Lightbox({ items, index, onIndexChange }: Props) {
   const [direction, setDirection] = useState(1);
   const open = index !== null && items[index] !== undefined;
   const item = open ? items[index as number] : undefined;
+  const toast = useUiStore((s) => s.toast);
+  const [saving, setSaving] = useState(false);
+
+  const download = async () => {
+    if (!item || saving) return;
+    setSaving(true);
+    try {
+      const { downloadPhoto } = await import('@/lib/cutout');
+      await downloadPhoto(largeImage(item.imageUrl, 2400), `lleida-league-${item.title || item.id}`);
+    } catch {
+      toast('No s’ha pogut descarregar la foto.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const go = useCallback(
     (delta: number) => {
@@ -58,9 +74,19 @@ export function Lightbox({ items, index, onIndexChange }: Props) {
                   <span className="digital text-lg">
                     {(index as number) + 1} <span className="text-slate-600">/</span> {items.length}
                   </span>
-                  <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition hover:scale-110 hover:border-amber-400/60" aria-label="Tanca">
-                    <X size={20} />
-                  </Dialog.Close>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void download()}
+                      disabled={saving}
+                      className="flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 font-bold text-white transition hover:border-amber-400/60 hover:bg-white/15 disabled:opacity-60"
+                    >
+                      {saving ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />} Descarrega
+                    </button>
+                    <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition hover:scale-110 hover:border-amber-400/60" aria-label="Tanca">
+                      <X size={20} />
+                    </Dialog.Close>
+                  </div>
                 </div>
 
                 <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16">
