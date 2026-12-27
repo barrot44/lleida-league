@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ChevronDown, Coffee, Flag, Hourglass, Mic, Play, Settings2, Timer, type LucideIcon } from 'lucide-react';
 import type { ObsState } from '@/obs/types';
-import { SCREEN_DEFAULTS, pauseClock } from '@/obs/state';
+import { SCREEN_DEFAULTS, pauseClock, summaryEvents } from '@/obs/state';
+import { useLeagueStore } from '@/store/useLeagueStore';
 import { useObsStore } from '@/obs/useObsStore';
 import { useUiStore } from '@/store/useUiStore';
 import { SectionCard } from '@/components/admin/fields';
@@ -28,7 +29,7 @@ export const SITUATIONS: Situation[] = [
   { id: 'temps-mort', label: 'Temps mort', hint: 'Atura el rellotge i deixa el marcador en pantalla', icon: Timer, color: '#F59E0B' },
   { id: 'descans', label: 'Descans', hint: 'Pantalla de descans (i els vídeos del descans automàtic, si està activat)', icon: Coffee, color: '#A855F7' },
   { id: 'entrevista', label: 'Entrevista', hint: 'Treu el marcador i posa el rètol d’entrevista', icon: Mic, color: '#EF4444' },
-  { id: 'final', label: 'Final', hint: 'Període final i atura el rellotge', icon: Flag, color: '#FBBF24' },
+  { id: 'final', label: 'Final', hint: 'Atura el rellotge i posa el resultat final amb els golejadors a la pantalla', icon: Flag, color: '#FBBF24' },
 ];
 
 /** One tap per moment of the match: changes the OBS scene (with the logo transition) and sets the graphics. */
@@ -82,8 +83,16 @@ export function SituationsControls({ actions }: { actions: Actions }) {
         }
         case 'entrevista':
           return { ...base, scoreboard: { ...s.scoreboard, visible: false }, lower: { ...s.lower, visible: false }, interview: { ...s.interview, visible: !!s.interview.name.trim(), id: uid('iv') } };
-        case 'final':
-          return { ...base, scoreboard: { ...s.scoreboard, visible: true, clock: pauseClock(s.scoreboard.clock, now) } };
+        case 'final': {
+          // The final result, with scorers and cards of the match loaded on the scoreboard, big on screen.
+          const sb = s.scoreboard;
+          const linked = sb.matchId ? useLeagueStore.getState().matches.find((m) => m.id === sb.matchId) : undefined;
+          const summary =
+            sb.home && sb.away
+              ? { visible: true, id: uid('g'), at: now, hideAt: null, graphic: { kind: 'summary' as const, title: 'Final', home: sb.home, away: sb.away, homeScore: sb.homeScore, awayScore: sb.awayScore, events: linked ? summaryEvents(linked) : [] } }
+              : base.main;
+          return { ...base, main: summary, scoreboard: { ...sb, visible: true, clock: pauseClock(sb.clock, now) } };
+        }
         default:
           return base;
       }
@@ -106,6 +115,7 @@ export function SituationsControls({ actions }: { actions: Actions }) {
     if (breakItems.length) toast(`Descans: sonen ${breakItems.length} ${breakItems.length === 1 ? 'vídeo' : 'vídeos'} i després la pantalla de descans.`, 'info');
     if (x.id === 'prepartit' && st.situations.active !== 'prepartit') autoNotify('start', useObsStore.getState().state);
     if (x.id === 'final' && st.situations.active !== 'final') autoNotify('final', useObsStore.getState().state);
+    if (x.id === 'final' && (!st.scoreboard.home || !st.scoreboard.away)) toast('Tria els dos equips al marcador perquè surti el resultat final.', 'info');
     if (x.id === 'entrevista' && !st.interview.name.trim()) toast('Escriu qui parla a «Mode entrevista» i el rètol sortirà.', 'info');
     const scene = sit.scenes[x.id];
     if (scene && canSwitch) goScene(scene, sit.transition);

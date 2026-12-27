@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, ExternalLink, Eraser, Wifi, WifiOff } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, ExternalLink, Eraser, LayoutDashboard, MousePointerClick, Wifi, WifiOff } from 'lucide-react';
 import { OBS_LAYERS, type ObsLayerId } from '@/obs/types';
 import { useObsStore, useObsSync } from '@/obs/useObsStore';
 import { obsRemoteEnabled } from '@/obs/transport';
@@ -147,6 +147,61 @@ function useFolded() {
   return { ctx, foldAll: () => save([...document.querySelectorAll('[data-obs-studio] section.card h3')].map((h) => h.textContent ?? '')), openAll: () => save([]) };
 }
 
+/** «Complet» = the whole control room; «Simplificat» = only the scoreboard, the power cards and the MVP vote
+ *  (for whoever helps from another device). Remembered on each device; it only hides controls. */
+type StudioMode = 'full' | 'simple';
+const MODE_KEY = 'lleida-league:obs-mode';
+
+function useStudioMode() {
+  const [mode, setModeState] = useState<StudioMode>(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === 'simple' ? 'simple' : 'full';
+    } catch {
+      return 'full';
+    }
+  });
+  const setMode = useCallback((m: StudioMode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* private mode: it just isn't remembered */
+    }
+  }, []);
+  return [mode, setMode] as const;
+}
+
+function ModeSwitch({ mode, setMode }: { mode: StudioMode; setMode: (m: StudioMode) => void }) {
+  const opts: { id: StudioMode; label: string; hint: string; icon: typeof Wifi }[] = [
+    { id: 'full', label: 'Complet', hint: 'Tot el directe', icon: LayoutDashboard },
+    { id: 'simple', label: 'Simplificat', hint: 'Marcador, cartes i MVP', icon: MousePointerClick },
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] px-4 py-3">
+      <p className="font-display text-lg font-black uppercase text-white">Quin mode vols?</p>
+      <div role="radiogroup" aria-label="Mode del directe" className="flex flex-1 flex-wrap gap-1 rounded-2xl border border-white/10 bg-black/30 p-1 sm:flex-none">
+        {opts.map(({ id, label, hint, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={mode === id}
+            onClick={() => setMode(id)}
+            className={cn('flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-left transition sm:flex-none', mode === id ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:bg-white/5 hover:text-white')}
+          >
+            <Icon size={17} />
+            <span className="leading-tight">
+              <span className="block font-display text-sm font-black uppercase">{label}</span>
+              <span className={cn('block text-[11px] font-bold', mode === id ? 'text-slate-900/70' : 'text-slate-500')}>{hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {mode === 'simple' && <span className="text-xs text-slate-400">Només surt el que cal per portar el partit. La resta continua igual a OBS.</span>}
+    </div>
+  );
+}
+
 /** Control room for the live streams: everything shown in OBS is driven from here. */
 export function ObsStudio() {
   useObsSync();
@@ -154,10 +209,26 @@ export function ObsStudio() {
   const actions = useObsActions(sync);
   const overlayUrl = useMemo(() => `${window.location.origin}/obs`, []);
   const { ctx, foldAll, openAll } = useFolded();
+  const [mode, setMode] = useStudioMode();
+
+  if (mode === 'simple')
+    return (
+      <SectionFoldContext.Provider value={ctx}>
+        <div className="space-y-6" data-obs-studio>
+          <ModeSwitch mode={mode} setMode={setMode} />
+          <ScoreboardControls actions={actions} sync={sync} setSync={setSync} />
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <PowerCardsControls actions={actions} />
+            <MvpPollControls actions={actions} />
+          </div>
+        </div>
+      </SectionFoldContext.Provider>
+    );
 
   return (
     <SectionFoldContext.Provider value={ctx}>
     <div className="space-y-6" data-obs-studio>
+      <ModeSwitch mode={mode} setMode={setMode} />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3">
         <p className="text-sm text-slate-400">
           Controla els gràfics del directe: marcador, gols animats, alineacions, rètols i pantalles. <span className="text-slate-500">Tot es veu a la vista prèvia tal com sortirà a OBS.</span>
