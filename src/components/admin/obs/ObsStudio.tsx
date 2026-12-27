@@ -21,6 +21,8 @@ import { PredictionControls } from '@/components/admin/obs/PredictionControls';
 import { NotifyControls } from '@/components/admin/obs/NotifyControls';
 import { VideoControls } from '@/components/admin/obs/VideoControls';
 import { SizeControls } from '@/components/admin/obs/SizeControls';
+import { YoutubeTitles } from '@/components/admin/YoutubeTitles';
+import { useLeagueStore } from '@/store/useLeagueStore';
 import { useObsActions, useSyncSetting } from '@/components/admin/obs/useObsActions';
 import { cn } from '@/lib/utils';
 
@@ -179,6 +181,7 @@ export function ObsStudio() {
       </div>
 
       <ScoreboardControls actions={actions} sync={sync} setSync={setSync} />
+      <LiveYoutubeTitles />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6 xl:sticky xl:top-24">
@@ -206,4 +209,12 @@ export function ObsStudio() {
     </div>
     </SectionFoldContext.Provider>
   );
+}
+
+/** Titles for the YouTube stream of the match on the scoreboard (only when it is linked to a league match). */
+function LiveYoutubeTitles() {
+  const matchId = useObsStore((s) => s.state.scoreboard.matchId);
+  const match = useLeagueStore((s) => s.matches.find((m) => m.id === matchId));
+  if (!match) return null;
+  return <YoutubeTitles match={match} className="card !p-5" />;
 }

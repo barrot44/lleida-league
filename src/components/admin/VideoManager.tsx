@@ -13,6 +13,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { compressVideo } from '@/lib/compress';
 import { deleteVideoFile, uploadVideo } from '@/lib/videos';
 import { uploadImage } from '@/lib/upload';
+import { youtubeTitles } from '@/lib/youtube';
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
@@ -22,6 +23,8 @@ const blank = (): VideoItem => ({ id: uid('v'), title: '', url: '', category: 's
 export function VideoManager() {
   const videos = useLeagueStore((s) => s.videos);
   const matches = useLeagueStore((s) => s.matches);
+  const teams = useLeagueStore((s) => s.teams);
+  const players = useLeagueStore((s) => s.players);
   const upsertVideo = useLeagueStore((s) => s.upsertVideo);
   const deleteVideo = useLeagueStore((s) => s.deleteVideo);
   const toast = useUiStore((s) => s.toast);
@@ -32,6 +35,17 @@ export function VideoManager() {
   const [removing, setRemoving] = useState<VideoItem | null>(null);
   const patch = (p: Partial<VideoItem>) => setForm((f) => ({ ...f, ...p }));
   const parsed = parseVideo(form.url);
+  // Titles made from the linked match (same as the YouTube ones, without the live / short ones).
+  const linkedMatch = form.matchId ? matches.find((m) => m.id === form.matchId) : undefined;
+  const suggestions = linkedMatch ? youtubeTitles(linkedMatch, teams, players).filter((t) => t.id === 'summary' || t.id === 'goals' || t.id === 'mvp') : [];
+  const pickMatch = (matchId: string | undefined) => {
+    const m = matchId ? matches.find((x) => x.id === matchId) : undefined;
+    const auto = m ? youtubeTitles(m, teams, players).find((t) => t.id === 'summary')?.title : undefined;
+    const prevAuto = linkedMatch ? youtubeTitles(linkedMatch, teams, players).map((t) => t.title) : [];
+    // Fill the title when it is empty, a file name or a previous suggestion; never over one typed by hand.
+    const replace = !form.title.trim() || prevAuto.includes(form.title) || (parsed.provider === 'file' && !/·/.test(form.title));
+    patch({ matchId, ...(auto && replace ? { title: auto } : {}) });
+  };
 
   // Video file from this device: compressed here, then uploaded to the «videos» bucket with a thumbnail.
   const fileRef = useRef<HTMLInputElement>(null);
@@ -139,6 +153,15 @@ export function VideoManager() {
             </Field>
             <Field label="Títol" className="sm:col-span-2">
               <input className="input" value={form.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Resum de la jornada 7 · Senior" />
+              {suggestions.length > 0 && (
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                  {suggestions.map((s) => (
+                    <button key={s.id} type="button" onClick={() => patch({ title: s.title })} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${form.title === s.title ? 'border-amber-400/70 bg-amber-400/15 text-amber-200' : 'border-white/10 text-slate-300 hover:border-amber-400/50'}`} title={s.title}>
+                      {s.label}
+                    </button>
+                  ))}
+                </span>
+              )}
             </Field>
             <Field label="Categoria">
               <select className="input" value={form.category} onChange={(e) => patch({ category: e.target.value as CategoryId | 'general', matchId: undefined })}>
@@ -155,7 +178,7 @@ export function VideoManager() {
             </Field>
             {form.category !== 'general' && (
               <Field label="Partit (opcional)" className="sm:col-span-2" hint="Si el lligues a un partit, el vídeo també apareixerà a la seva fitxa.">
-                <select className="input" value={form.matchId ?? ''} onChange={(e) => patch({ matchId: e.target.value || undefined })}>
+                <select className="input" value={form.matchId ?? ''} onChange={(e) => pickMatch(e.target.value || undefined)}>
                   <option value="">—</option>
                   {candidates.map((m) => (
                     <option key={m.id} value={m.id}>

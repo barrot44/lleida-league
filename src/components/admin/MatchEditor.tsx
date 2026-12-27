@@ -7,6 +7,7 @@ import { CATEGORIES } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { celebrate } from '@/lib/confetti';
+import { YoutubeTitles } from '@/components/admin/YoutubeTitles';
 import { cn, dorsalLabel, toISODate, uid } from '@/lib/utils';
 
 const STATUSES: { id: MatchStatus; label: string }[] = [
@@ -319,6 +320,8 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
             </select>
           </Field>
         )}
+
+        <YoutubeTitles match={draft} />
 
         <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-5">
           <button className="btn-ghost" onClick={onClose}>
