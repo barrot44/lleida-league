@@ -1,5 +1,6 @@
 import type { Match, Player, Team } from '@/types';
 import { decimal, matchTimestamp } from '@/lib/utils';
+import { roundShort } from '@/lib/bracket';
 
 export type RecordIcon = 'flame' | 'goal' | 'shield' | 'zap' | 'crown' | 'star' | 'card' | 'target';
 
@@ -39,7 +40,7 @@ export function computeRecords(allMatches: Match[], teams: Team[], players: Play
   if (matches.length === 0) return cards;
 
   const score = (m: Match) => `${m.homeScore}-${m.awayScore}`;
-  const versus = (m: Match) => `${teamName(m.homeTeamId)} ${score(m)} ${teamName(m.awayTeamId)} · J${m.matchday}`;
+  const versus = (m: Match) => `${teamName(m.homeTeamId)} ${score(m)} ${teamName(m.awayTeamId)} · ${roundShort(m)}`;
 
   const biggest = [...matches].sort((a, b) => Math.abs((b.homeScore as number) - (b.awayScore as number)) - Math.abs((a.homeScore as number) - (a.awayScore as number)))[0];
   cards.push({ id: 'biggest-win', icon: 'flame', title: 'Golejada més gran', value: score(biggest), detail: versus(biggest), matchId: biggest.id });

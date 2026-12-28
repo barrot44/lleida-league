@@ -1,5 +1,6 @@
 import type { Match, Player, Team } from '@/types';
 import { CATEGORY_BY_ID, SITE } from '@/config/site';
+import { roundLabel } from '@/lib/bracket';
 
 /** Ready-to-paste YouTube text: the title of each live stream, one description for all of them,
  *  and video titles per match (summary, goals, MVP…) used to name the videos of the website. */
@@ -32,14 +33,14 @@ export function youtubeTitles(m: Match, teams: Team[], players: Player[]): YtTit
   const mvp = m.mvpPlayerId ? players.find((p) => p.id === m.mvpPlayerId) : undefined;
 
   const list: YtTitle[] = [
-    { id: 'live', label: 'Directe', title: fit((h, a) => `🔴 DIRECTE · ${h} vs ${a} · Jornada ${m.matchday} · ${cat}`, home, away) },
-    { id: 'summary', label: 'Resum', title: fit((h, a) => `${vs(h, a)} · Resum Jornada ${m.matchday} · ${cat}`, home, away) },
-    { id: 'goals', label: 'Gols', title: fit((h, a) => `⚽ Tots els gols · ${vs(h, a)} · Jornada ${m.matchday}`, home, away) },
+    { id: 'live', label: 'Directe', title: fit((h, a) => `🔴 DIRECTE · ${h} vs ${a} · ${roundLabel(m)} · ${cat}`, home, away) },
+    { id: 'summary', label: 'Resum', title: fit((h, a) => `${vs(h, a)} · Resum ${roundLabel(m)} · ${cat}`, home, away) },
+    { id: 'goals', label: 'Gols', title: fit((h, a) => `⚽ Tots els gols · ${vs(h, a)} · ${roundLabel(m)}`, home, away) },
   ];
-  if (mvp) list.push({ id: 'mvp', label: 'MVP', title: fit((h, a) => `🏆 ${mvp.name}, MVP del ${h}-${a} · Jornada ${m.matchday}`, home, away) });
+  if (mvp) list.push({ id: 'mvp', label: 'MVP', title: fit((h, a) => `🏆 ${mvp.name}, MVP del ${h}-${a} · ${roundLabel(m)}`, home, away) });
   list.push(
     { id: 'short', label: 'Short', title: fit((h, a) => `${vs(h, a)} 🔥 #Shorts #LleidaLeague`, home, away) },
-    { id: 'matchday', label: 'Jornada sencera', title: `🔴 DIRECTE · Jornada ${m.matchday} · ${cat} · ${SITE.name}`.slice(0, YT_TITLE_MAX) },
+    { id: 'matchday', label: 'Jornada sencera', title: `🔴 DIRECTE · ${roundLabel(m)} · ${cat} · ${SITE.name}`.slice(0, YT_TITLE_MAX) },
   );
   return list;
 }
@@ -48,7 +49,7 @@ export function youtubeTitles(m: Match, teams: Team[], players: Player[]): YtTit
 export function youtubeLiveTitle(m: Match, teams: Team[]): string {
   const home = teams.find((t) => t.id === m.homeTeamId);
   const away = teams.find((t) => t.id === m.awayTeamId);
-  return fit((h, a) => `🔴 DIRECTE · ${h} vs ${a} · Jornada ${m.matchday} · ${catName(m)}`, home, away);
+  return fit((h, a) => `🔴 DIRECTE · ${h} vs ${a} · ${roundLabel(m)} · ${catName(m)}`, home, away);
 }
 
 /** One description for every live stream: how to vote for the MVP (the QR on screen or the link) and where to follow the league. */

@@ -13,6 +13,7 @@ import { SectionCard } from '@/components/admin/fields';
 import type { Side, useObsActions } from '@/components/admin/obs/useObsActions';
 import { useUiStore } from '@/store/useUiStore';
 import { cn, dorsalLabel } from '@/lib/utils';
+import { matchdayName, roundLabel, roundShort } from '@/lib/bracket';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -152,7 +153,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
       away: teamSnap(awayTeam),
       homeStats: statsOf(homeTeam),
       awayStats: statsOf(awayTeam),
-      h2h: { homeWins, draws, awayWins, last: last ? `${name(last.homeTeamId)} ${last.homeScore}-${last.awayScore} ${name(last.awayTeamId)} (J${last.matchday})` : null },
+      h2h: { homeWins, draws, awayWins, last: last ? `${name(last.homeTeamId)} ${last.homeScore}-${last.awayScore} ${name(last.awayTeamId)} (${roundShort(last)})` : null },
       categoryLabel: categoryLabel(homeTeam.category),
     });
   };
@@ -165,6 +166,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
       home: teamSnap(homeTeam),
       away: teamSnap(awayTeam),
       matchday: linked?.matchday ?? sb.matchday,
+      round: linked?.stage ? roundLabel(linked) : sb.round,
       date: linked?.date ?? '',
       time: linked?.time ?? '',
       venue: linked?.venue ?? '',
@@ -203,7 +205,10 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
     show({ kind: 'scorers', categoryLabel: cat.label, rows });
   };
 
-  const showResults = () => show({ kind: 'results', categoryLabel: cat.label, matchday: day, matches: buildResults({ teams, matches }, category, day) });
+  const showResults = () => {
+    const name = matchdayName(matches.filter((m) => m.category === category), day);
+    show({ kind: 'results', categoryLabel: cat.label, matchday: day, round: name.startsWith('Jornada') ? undefined : name, matches: buildResults({ teams, matches }, category, day) });
+  };
 
   const showSummary = () => {
     if (!sb.home || !sb.away) return needTeams();
@@ -281,7 +286,7 @@ export function GraphicsControls({ actions }: { actions: Actions }) {
           <select className="input !py-2" value={day} onChange={(e) => setMatchday(Number(e.target.value))} aria-label="Jornada">
             {days.map((d) => (
               <option key={d} value={d}>
-                Jornada {d}
+                {matchdayName(matches.filter((m) => m.category === category), d)}
               </option>
             ))}
           </select>

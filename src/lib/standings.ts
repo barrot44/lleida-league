@@ -63,8 +63,10 @@ export function teamResults(teamId: string, matches: Match[]) {
  */
 export function computeStandings(teams: Team[], matches: Match[], category: CategoryId): StandingRow[] {
   const catTeams = teams.filter((t) => t.category === category);
+  // Knock-out matches (final phase) don't count for the table.
+  const league = matches.filter((m) => !m.stage);
   const rows: StandingRow[] = catTeams.map((team) => {
-    const results = teamResults(team.id, matches);
+    const results = teamResults(team.id, league);
     let won = 0;
     let drawn = 0;
     let lost = 0;

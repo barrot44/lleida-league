@@ -138,6 +138,7 @@ export function useRemoteSync() {
         state.referees === prev.referees &&
         state.videos === prev.videos &&
         state.lleidalitoTx === prev.lleidalitoTx &&
+        state.brackets === prev.brackets &&
         state.settings === prev.settings
       )
         return;

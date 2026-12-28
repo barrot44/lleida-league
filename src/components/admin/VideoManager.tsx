@@ -14,6 +14,7 @@ import { compressVideo } from '@/lib/compress';
 import { deleteVideoFile, uploadVideo } from '@/lib/videos';
 import { uploadImage } from '@/lib/upload';
 import { youtubeTitles } from '@/lib/youtube';
+import { roundShort } from '@/lib/bracket';
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
@@ -182,7 +183,7 @@ export function VideoManager() {
                   <option value="">—</option>
                   {candidates.map((m) => (
                     <option key={m.id} value={m.id}>
-                      J{m.matchday} · {teamMap.get(m.homeTeamId)?.shortName} vs {teamMap.get(m.awayTeamId)?.shortName} · {formatDateShort(m.date)}
+                      {roundShort(m)} · {teamMap.get(m.homeTeamId)?.shortName} vs {teamMap.get(m.awayTeamId)?.shortName} · {formatDateShort(m.date)}
                     </option>
                   ))}
                 </select>

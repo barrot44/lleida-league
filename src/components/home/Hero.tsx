@@ -13,6 +13,7 @@ import { useLeagueView } from '@/hooks/useLeagueView';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
 import { cn, matchTimestamp } from '@/lib/utils';
+import { roundLabel } from '@/lib/bracket';
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 26 },
@@ -105,7 +106,7 @@ export function Hero() {
                   <Radio size={22} className="animate-pulse-live" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-black uppercase tracking-[0.22em] text-red-300">En directe ara · {live.liveMinute ? `${live.liveMinute}'` : 'Jornada ' + live.matchday}</p>
+                  <p className="text-[11px] font-black uppercase tracking-[0.22em] text-red-300">En directe ara · {live.liveMinute ? `${live.liveMinute}'` : roundLabel(live)}</p>
                   <p className="mt-1 flex items-center gap-2 font-display text-xl font-black uppercase text-white">
                     <TeamCrest team={liveHome} size={22} /> {liveHome.shortName}
                     <span className="digital rounded-lg bg-black/50 px-2.5 text-2xl text-amber-300">

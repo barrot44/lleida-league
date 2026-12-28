@@ -34,7 +34,7 @@ export function LowerThirdControls({ actions }: { actions: Actions }) {
   const presets: { label: string; run: () => void }[] = [];
   if (sb.home && sb.away) {
     const { home, away } = sb;
-    presets.push({ label: 'Presentació', run: () => fill(`${home.name} vs ${away.name}`, [sb.matchday ? `Jornada ${sb.matchday}` : '', useObsStore.getState().state.categoryLabel].filter(Boolean).join(' · '), '') });
+    presets.push({ label: 'Presentació', run: () => fill(`${home.name} vs ${away.name}`, [sb.round ?? (sb.matchday ? `Jornada ${sb.matchday}` : ''), useObsStore.getState().state.categoryLabel].filter(Boolean).join(' · '), '') });
     if (home.presidentName) presets.push({ label: `President ${home.shortName}`, run: () => fill(home.presidentName!, `President · ${home.name}`, home.id) });
     if (away.presidentName) presets.push({ label: `President ${away.shortName}`, run: () => fill(away.presidentName!, `President · ${away.name}`, away.id) });
   }

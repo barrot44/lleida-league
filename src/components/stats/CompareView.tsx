@@ -9,6 +9,7 @@ import { useLeagueView } from '@/hooks/useLeagueView';
 import { playerRating, teamResults, type StandingRow } from '@/lib/standings';
 import { cn, decimal, formatDateShort, matchTimestamp } from '@/lib/utils';
 import { useUiStore } from '@/store/useUiStore';
+import { roundShort } from '@/lib/bracket';
 
 interface Row {
   label: string;
@@ -214,7 +215,7 @@ function TeamCompare({ standings, category, matches }: { standings: StandingRow[
                   <li key={m.id}>
                     <button onClick={() => openModal({ kind: 'match', id: m.id })} className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-2.5 text-left transition hover:border-amber-400/40">
                       <span className="text-sm text-slate-300">
-                        J{m.matchday} · {formatDateShort(m.date)}
+                        {roundShort(m)} · {formatDateShort(m.date)}
                       </span>
                       <span className="digital text-2xl text-white">
                         {m.homeScore} - {m.awayScore}

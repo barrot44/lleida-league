@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
-import type { CategoryId, Match, MatchEvent, MatchEventType, MatchStatus } from '@/types';
+import type { CategoryId, KnockoutStage, Match, MatchEvent, MatchEventType, MatchStatus } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Field, Stepper } from '@/components/admin/fields';
 import { CATEGORIES } from '@/config/site';
@@ -9,6 +9,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { celebrate } from '@/lib/confetti';
 import { YoutubeTitles } from '@/components/admin/YoutubeTitles';
 import { cn, dorsalLabel, toISODate, uid } from '@/lib/utils';
+import { STAGES, STAGE_IDS } from '@/lib/bracket';
 
 const STATUSES: { id: MatchStatus; label: string }[] = [
   { id: 'scheduled', label: 'Pròxim' },
@@ -23,7 +24,7 @@ const EVENT_LABEL: Record<MatchEventType, string> = {
   red_card: '🟥 Vermella',
 };
 
-const VENUES = ['Pavelló Manel Bosch (Torrefarrera)', 'Pavelló de Pardinyes', 'Pavelló Barris Nord', 'Pavelló Onze de Setembre', 'Pavelló Cappont', 'Pavelló La Mariola'];
+export const VENUES = ['Pavelló Manel Bosch (Torrefarrera)', 'Pavelló de Pardinyes', 'Pavelló Barris Nord', 'Pavelló Onze de Setembre', 'Pavelló Cappont', 'Pavelló La Mariola'];
 
 export function newMatchDraft(category: CategoryId, matchday: number): Match {
   const teams = useLeagueStore.getState().teams.filter((t) => t.category === category);
@@ -141,9 +142,21 @@ export function MatchEditor({ initial, isNew, onClose }: { initial: Match; isNew
               ))}
             </select>
           </Field>
-          <Field label="Jornada">
-            <input type="number" min={1} className="input" value={draft.matchday} onChange={(e) => patch({ matchday: Math.max(1, Number(e.target.value) || 1) })} />
-          </Field>
+          {draft.stage ? (
+            <Field label="Ronda">
+              <select className="input" value={draft.stage} onChange={(e) => patch({ stage: e.target.value as KnockoutStage })}>
+                {STAGE_IDS.map((s) => (
+                  <option key={s} value={s}>
+                    {STAGES[s].label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field label="Jornada">
+              <input type="number" min={1} className="input" value={draft.matchday} onChange={(e) => patch({ matchday: Math.max(1, Number(e.target.value) || 1) })} />
+            </Field>
+          )}
           <Field label="Data">
             <input type="date" className="input" value={draft.date} onChange={(e) => patch({ date: e.target.value })} />
           </Field>

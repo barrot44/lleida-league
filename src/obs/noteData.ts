@@ -4,6 +4,7 @@ import { teamSnap } from '@/obs/state';
 import { computeStandings, teamResults } from '@/lib/standings';
 import { CATEGORY_BY_ID } from '@/config/site';
 import { formatDay, matchTimestamp, toISODate, toTimeString } from '@/lib/utils';
+import { roundLabel } from '@/lib/bracket';
 
 /** The stats notices of «Durant el partit», built from the league data around the match on the scoreboard. */
 
@@ -175,7 +176,7 @@ export function buildNoteOptions({ sb, matches, teams, players }: Ctx): NoteOpti
       const lh = teamById.get(last.homeTeamId)!;
       const la = teamById.get(last.awayTeamId)!;
       const draws = games.length - wins(h.id) - wins(a.id);
-      const line = `Últim: ${lh.shortName} ${last.homeScore}-${last.awayScore} ${la.shortName} · Jornada ${last.matchday}`;
+      const line = `Últim: ${lh.shortName} ${last.homeScore}-${last.awayScore} ${la.shortName} · ${roundLabel(last)}`;
       add(
         { id: 'h2h', label: 'Cara a cara', icon: 'versus', tone: 'red', hint: line },
         { title: 'Cara a cara', text: draws ? `${line} · ${draws} ${draws === 1 ? 'empat' : 'empats'}` : line, items: [teamItem(h, winsWord(wins(h.id))), teamItem(a, winsWord(wins(a.id)))] },
@@ -220,7 +221,7 @@ export function buildNoteOptions({ sb, matches, teams, players }: Ctx): NoteOpti
     const day = m ? (m.date === today ? 'Avui' : formatDay(m.date).replace(',', '')) : '';
     add(
       { id: 'next', label: 'Següent partit', icon: 'calendar', tone: 'blue', hint: m && h && a ? `${h.shortName} vs ${a.shortName} · ${m.time}` : 'No hi ha cap altre partit programat' },
-      m && h && a ? { title: 'Següent partit', text: [day, m.time, `Jornada ${m.matchday}`, CATEGORY_BY_ID[m.category].short].filter(Boolean).join(' · '), items: [teamItem(h), teamItem(a)] } : null,
+      m && h && a ? { title: 'Següent partit', text: [day, m.time, roundLabel(m), CATEGORY_BY_ID[m.category].short].filter(Boolean).join(' · '), items: [teamItem(h), teamItem(a)] } : null,
     );
   }
 

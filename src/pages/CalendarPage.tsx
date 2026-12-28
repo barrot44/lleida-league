@@ -8,6 +8,7 @@ import { CATEGORY_BY_ID } from '@/config/site';
 import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
 import { cn } from '@/lib/utils';
+import { matchdayName } from '@/lib/bracket';
 
 type StatusFilter = 'all' | MatchStatus;
 
@@ -75,7 +76,7 @@ export default function CalendarPage() {
           </button>
           {matchdays.map((d) => (
             <button key={d} role="tab" aria-selected={matchday === d} data-active={matchday === d} onClick={() => setMatchday(d)} className={chip(matchday === d)}>
-              J{d}
+              {matchdayName(view.catMatches, d, true)}
               {d === currentMatchday && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-500 align-middle" title="Jornada actual" />}
             </button>
           ))}
@@ -97,7 +98,7 @@ export default function CalendarPage() {
           <AnimatePresence mode="popLayout">
             {groups.map(([day, list]) => (
               <section key={day}>
-                {matchday === 'all' && <h2 className="section-title mb-4 !text-2xl">Jornada {day}</h2>}
+                {matchday === 'all' && <h2 className="section-title mb-4 !text-2xl">{matchdayName(view.catMatches, day)}</h2>}
                 <div className="grid gap-4 lg:grid-cols-2">
                   {list.map((m) => {
                     const home = view.teamMap.get(m.homeTeamId);

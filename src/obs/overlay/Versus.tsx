@@ -69,7 +69,7 @@ function Side({ team, row, home }: { team: ObsTeam; row: ObsStandingRow | null; 
  * with a shockwave and sparks, then names, presidents, table position and the match details.
  */
 export function VersusEpic({ g, accent }: { g: G; accent: string }) {
-  const when = [g.matchday ? `Jornada ${g.matchday}` : null, g.date ? formatDateLong(g.date) : null, g.time || null].filter(Boolean).join(' · ');
+  const when = [g.round ?? (g.matchday ? `Jornada ${g.matchday}` : null), g.date ? formatDateLong(g.date) : null, g.time || null].filter(Boolean).join(' · ');
   const h = g.home;
   const a = g.away;
   return (

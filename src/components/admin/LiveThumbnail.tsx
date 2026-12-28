@@ -7,6 +7,7 @@ import { SocialCard } from '@/components/social/SocialCard';
 import { FitLine, GOLD_GRADIENT, alpha } from '@/obs/overlay/kit';
 import { youtubeLiveTitle } from '@/lib/youtube';
 import { formatDay } from '@/lib/utils';
+import { roundLabel } from '@/lib/bracket';
 
 /** YouTube thumbnail: 1280 × 720 (16:9), well under the 2 MB limit as JPG. */
 export const THUMB_W = 1280;
@@ -76,7 +77,7 @@ export function LiveThumbnail({ match, home, away }: { match: Match; home: Team;
       {/* Matchday, day and time (centred: YouTube covers the bottom-right corner with its own badge) */}
       <div className="absolute inset-x-0 bottom-0 flex h-[96px] items-center justify-center gap-6 border-t-[5px]" style={{ borderColor: GOLD, background: 'rgba(4,6,12,.86)' }}>
         <span className="text-[44px] font-black uppercase leading-none" style={{ color: GOLD }}>
-          Jornada {match.matchday}
+          {roundLabel(match)}
         </span>
         {when && (
           <>

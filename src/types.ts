@@ -89,6 +89,48 @@ export interface Match {
   liveMinute?: number;
   mvpPlayerId?: string;
   events: MatchEvent[];
+  /** Knock-out round (final phase). Set = it doesn't count for the table and shows the round name instead of «Jornada N». */
+  stage?: KnockoutStage;
+}
+
+/** Rounds of the final phase, in order. */
+export type KnockoutStage = 'r16' | 'qf' | 'sf' | 'third' | 'final';
+
+/** Who plays one side of a tie: a fixed team, a table position, or the winner / loser of an earlier tie. */
+export type TieSide =
+  | { kind: 'tbd' }
+  | { kind: 'team'; teamId: string }
+  | { kind: 'seed'; position: number }
+  | { kind: 'winner'; tieId: string }
+  | { kind: 'loser'; tieId: string };
+
+export interface KnockoutTie {
+  id: string;
+  home: TieSide;
+  away: TieSide;
+  /** The calendar match of this tie (created from the final-phase editor). */
+  matchId?: string;
+  /** Planned date, time and venue before the match exists. */
+  date?: string;
+  time?: string;
+  venue?: string;
+  /** Level after the match: who went through on penalties, and the shoot-out score («4-3»). */
+  penaltyWinner?: 'home' | 'away';
+  penalties?: string;
+}
+
+export interface KnockoutRound {
+  id: string;
+  stage: KnockoutStage;
+  ties: KnockoutTie[];
+}
+
+/** Final phase of one competition, built by hand in the admin. */
+export interface Bracket {
+  category: CategoryId;
+  rounds: KnockoutRound[];
+  /** Shown on the website. */
+  published: boolean;
 }
 
 export interface GalleryItem {
@@ -195,6 +237,8 @@ export interface LeagueData {
   referees: Referee[];
   videos: VideoItem[];
   lleidalitoTx: LleidalitoTx[];
+  /** Final phase (eliminatòries) of each competition. */
+  brackets: Bracket[];
   settings: SiteSettings;
 }
 

@@ -6,6 +6,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { CATEGORY_BY_ID } from '@/config/site';
 import { useUiStore } from '@/store/useUiStore';
 import { cn, formatDay, relativeDay } from '@/lib/utils';
+import { roundLabel } from '@/lib/bracket';
 
 interface Props {
   match: Match;
@@ -56,7 +57,7 @@ export function MatchCard({ match, home, away, index = 0 }: Props) {
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-2.5">
         <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-          <span style={{ color: cat.accent }}>{cat.short}</span> · Jornada {match.matchday}
+          <span style={{ color: cat.accent }}>{cat.short}</span> · {roundLabel(match)}
         </p>
         <StatusBadge status={match.status} minute={match.liveMinute} />
       </div>

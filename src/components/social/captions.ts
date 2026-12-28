@@ -4,6 +4,7 @@ import type { QuintetSlot } from '@/lib/quintet';
 import { POSITION_LABEL } from '@/config/site';
 import { SITE } from '@/config/site';
 import { formatDay } from '@/lib/utils';
+import { matchdayName, roundShort } from '@/lib/bracket';
 
 const tail = `\n\n${SITE.handle}\n${SITE.hashtags.join(' ')}`;
 
@@ -14,11 +15,11 @@ const scorers = (match: Match, teamId: string) =>
 
 export function matchCaption(match: Match, home: Team, away: Team, cat: CategoryMeta, mvp?: Player): string {
   if (match.status === 'scheduled') {
-    return `🔥 PROPER PARTIT · ${cat.short} · J${match.matchday}\n\n${home.name} 🆚 ${away.name}\n\n🗓️ ${formatDay(match.date)} · ${match.time}h\n📍 ${match.venue}${tail}`;
+    return `🔥 PROPER PARTIT · ${cat.short} · ${roundShort(match)}\n\n${home.name} 🆚 ${away.name}\n\n🗓️ ${formatDay(match.date)} · ${match.time}h\n📍 ${match.venue}${tail}`;
   }
   const head = match.status === 'live' ? '🔴 EN DIRECTE' : '🏁 RESULTAT FINAL';
   const lines = [
-    `${head} · ${cat.short} · J${match.matchday}`,
+    `${head} · ${cat.short} · ${roundShort(match)}`,
     '',
     `${home.name} ${match.homeScore ?? 0} - ${match.awayScore ?? 0} ${away.name}`,
   ];
@@ -32,7 +33,8 @@ export function matchCaption(match: Match, home: Team, away: Team, cat: Category
 }
 
 export function matchdayCaption(cat: CategoryMeta, matchday: number, rows: { match: Match; home: Team; away: Team }[], mode: 'results' | 'fixtures'): string {
-  const head = mode === 'results' ? `📊 RESULTATS · ${cat.short} · JORNADA ${matchday}` : `🗓️ CARTELL · ${cat.short} · JORNADA ${matchday}`;
+  const day = matchdayName(rows.map((r) => r.match), matchday).toUpperCase();
+  const head = mode === 'results' ? `📊 RESULTATS · ${cat.short} · ${day}` : `🗓️ CARTELL · ${cat.short} · ${day}`;
   const body = rows.map(({ match, home, away }) =>
     match.status === 'scheduled' || mode === 'fixtures'
       ? `• ${home.shortName} vs ${away.shortName} — ${formatDay(match.date)} ${match.time}h`

@@ -197,7 +197,7 @@ function PreviewSide({ team, row, side }: { team: ObsTeam; row: G<'preview'>['ho
 }
 
 function PreviewGraphic({ g, accent }: { g: G<'preview'>; accent: string }) {
-  const when = [g.matchday ? `Jornada ${g.matchday}` : null, g.date ? formatDateLong(g.date) : null, g.time || null].filter(Boolean).join(' · ');
+  const when = [g.round ?? (g.matchday ? `Jornada ${g.matchday}` : null), g.date ? formatDateLong(g.date) : null, g.time || null].filter(Boolean).join(' · ');
   return (
     <div className="flex flex-col items-center font-display">
       <motion.p initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5 }} className="mb-6 rounded-full px-7 py-2 text-[26px] font-black uppercase tracking-[0.35em] text-slate-950" style={{ background: accent }}>
@@ -393,7 +393,7 @@ function ScorersGraphic({ g, accent }: { g: G<'scorers'>; accent: string }) {
 
 function ResultsGraphic({ g, accent }: { g: G<'results'>; accent: string }) {
   return (
-    <Board eyebrow={g.categoryLabel} title={`Jornada ${g.matchday}`} accent={accent} width={1300}>
+    <Board eyebrow={g.categoryLabel} title={g.round ?? `Jornada ${g.matchday}`} accent={accent} width={1300}>
       {g.matches.length === 0 ? (
         <p className="py-10 text-center text-[30px] text-slate-400">No hi ha partits en aquesta jornada.</p>
       ) : (

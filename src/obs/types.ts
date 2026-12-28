@@ -59,6 +59,8 @@ export interface ObsScoreboard {
   matchId: string | null;
   category: CategoryId;
   matchday: number | null;
+  /** Knock-out round name («Quarts de final») instead of «Jornada N». */
+  round?: string;
   home: ObsTeam | null;
   away: ObsTeam | null;
   homeScore: number;
@@ -140,11 +142,11 @@ export interface ObsSummaryEvent {
 
 export type ObsGraphic =
   | { kind: 'lineup'; team: ObsTeam; starters: ObsPlayer[]; bench: ObsPlayer[]; title: string }
-  | { kind: 'preview'; home: ObsTeam; away: ObsTeam; matchday: number | null; date: string; time: string; venue: string; categoryLabel: string; homeRow: ObsStandingRow | null; awayRow: ObsStandingRow | null; /** 'epic' = full-screen animated version. */ style?: 'classic' | 'epic' }
+  | { kind: 'preview'; home: ObsTeam; away: ObsTeam; matchday: number | null; round?: string; date: string; time: string; venue: string; categoryLabel: string; homeRow: ObsStandingRow | null; awayRow: ObsStandingRow | null; /** 'epic' = full-screen animated version. */ style?: 'classic' | 'epic' }
   | { kind: 'player'; player: ObsPlayer; team: ObsTeam; title: string; stats: ObsPlayerStats; matchLine: string }
   | { kind: 'standings'; categoryLabel: string; rows: ObsStandingRow[]; highlight: string[]; playoffSpots: number; relegationSpots: number; totalTeams: number; legend?: { tone: ZoneTone; text: string }[] }
   | { kind: 'scorers'; categoryLabel: string; rows: { player: ObsPlayer; team: ObsTeam; goals: number; played: number }[] }
-  | { kind: 'results'; categoryLabel: string; matchday: number; matches: ObsResult[] }
+  | { kind: 'results'; categoryLabel: string; matchday: number; round?: string; matches: ObsResult[] }
   | { kind: 'summary'; title: string; home: ObsTeam; away: ObsTeam; homeScore: number; awayScore: number; events: ObsSummaryEvent[] }
   /** Public MVP vote: live bars + QR while open, winner reveal once closed. Results are read live by the overlay. */
   | { kind: 'poll'; pollId: string; title: string; candidates: MvpCandidate[]; closed: boolean; voteUrl: string }

@@ -11,6 +11,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { useLookups } from '@/hooks/useLeagueView';
 import { celebrate } from '@/lib/confetti';
 import { formatDay, matchTimestamp } from '@/lib/utils';
+import { matchdayName, roundShort } from '@/lib/bracket';
 
 export function MatchManager() {
   const category = useUiStore((s) => s.category);
@@ -62,7 +63,7 @@ export function MatchManager() {
             <option value="all">Totes</option>
             {matchdays.map((d) => (
               <option key={d} value={d}>
-                Jornada {d}
+                {matchdayName(catMatches, d)}
               </option>
             ))}
           </select>
@@ -89,7 +90,7 @@ export function MatchManager() {
           return (
             <li key={m.id} className="card flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
               <div className="w-28 shrink-0">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">J{m.matchday}</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{roundShort(m)}</p>
                 <p className="text-xs text-slate-400">
                   {formatDay(m.date)} · {m.time}
                 </p>

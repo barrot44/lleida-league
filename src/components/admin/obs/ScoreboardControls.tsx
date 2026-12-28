@@ -13,6 +13,7 @@ import { Toggle } from '@/components/admin/obs/Toggle';
 import type { Side, useObsActions } from '@/components/admin/obs/useObsActions';
 import { useNow } from '@/hooks/useNow';
 import { cn, formatDay, matchTimestamp } from '@/lib/utils';
+import { STAGES, roundShort } from '@/lib/bracket';
 
 type Actions = ReturnType<typeof useObsActions>;
 
@@ -61,6 +62,7 @@ export function ScoreboardControls({ actions, sync, setSync }: { actions: Action
         matchId: m.id,
         category: m.category,
         matchday: m.matchday,
+        round: m.stage ? STAGES[m.stage].label : undefined,
         home: teamSnap(home),
         away: teamSnap(away),
         homeScore: m.homeScore ?? 0,
@@ -198,7 +200,7 @@ export function ScoreboardControls({ actions, sync, setSync }: { actions: Action
           <option value="">{catMatches.length ? 'Carrega un partit del calendari…' : 'No hi ha partits en aquesta categoria'}</option>
           {catMatches.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.status === 'live' ? '🔴 ' : m.status === 'finished' ? '✔ ' : ''}J{m.matchday} · {teamName(m.homeTeamId)} - {teamName(m.awayTeamId)} · {formatDay(m.date)} {m.time}
+              {m.status === 'live' ? '🔴 ' : m.status === 'finished' ? '✔ ' : ''}{roundShort(m)} · {teamName(m.homeTeamId)} - {teamName(m.awayTeamId)} · {formatDay(m.date)} {m.time}
             </option>
           ))}
         </select>

@@ -9,6 +9,8 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 import { POSITION_LABEL, SITE } from '@/config/site';
 import { formatDay } from '@/lib/utils';
 import { TONE_HEX, bandAt, zoneBands } from '@/lib/zones';
+import { roundLabel } from '@/lib/bracket';
+import { matchdayName } from '@/lib/bracket';
 
 export type SocialFormat = 'post' | 'story' | 'square';
 
@@ -214,7 +216,7 @@ export function MatchResultTemplate({ format, category, match, home, away, mvp }
   );
 
   return (
-    <Frame format={format} category={category} title={live ? 'En directe' : started ? 'Resultat final' : 'Proper partit'} subtitle={`Jornada ${match.matchday} · ${formatDay(match.date)} · ${match.time}h`}>
+    <Frame format={format} category={category} title={live ? 'En directe' : started ? 'Resultat final' : 'Proper partit'} subtitle={`${roundLabel(match)} · ${formatDay(match.date)} · ${match.time}h`}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 70 : 38 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)', alignItems: 'center', gap: 22 }}>
           {side(home)}
@@ -262,11 +264,12 @@ export function MatchListTemplate({ format, category, matchday, matches, mode }:
   const crest = big ? 88 : n <= 6 ? 70 : 58;
   const nameSize = big ? 38 : 31;
   const subtitle = mode === 'results' ? 'Resultats' : 'Cartell de la jornada';
+  const dayTitle = matchdayName(matches.map((r) => r.match), matchday);
 
   // Square posts have little height: two columns with short codes keep everything large and readable.
   if (format === 'square' && n > 4) {
     return (
-      <Frame format={format} category={category} title={`Jornada ${matchday}`} subtitle={subtitle}>
+      <Frame format={format} category={category} title={dayTitle} subtitle={subtitle}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           {matches.map(({ match, home, away }) => {
             const started = match.status !== 'scheduled';
@@ -297,7 +300,7 @@ export function MatchListTemplate({ format, category, matchday, matches, mode }:
   }
 
   return (
-    <Frame format={format} category={category} title={`Jornada ${matchday}`} subtitle={subtitle}>
+    <Frame format={format} category={category} title={dayTitle} subtitle={subtitle}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: big ? 20 : 12 }}>
         {matches.map(({ match, home, away }) => {
           const started = match.status !== 'scheduled';

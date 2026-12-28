@@ -16,6 +16,7 @@ import { dorsalLabel, formatDateLong } from '@/lib/utils';
 import { isPrediction, useOpenPoll } from '@/lib/mvp';
 import { MvpVoteBox } from '@/components/vote/MvpVoteBox';
 import { cn } from '@/lib/utils';
+import { roundLabel } from '@/lib/bracket';
 
 function EventIcon({ type }: { type: MatchEvent['type'] }) {
   if (type === 'yellow_card') return <span className="inline-block h-5 w-3.5 rounded-[3px] bg-yellow-400 shadow-[0_0_10px_rgba(250,204,21,.6)]" title="Targeta groga" />;
@@ -75,7 +76,7 @@ export function MatchSheetModal({ id, open, onClose }: { id: string; open: boole
       >
         <div className="mb-6 flex flex-wrap items-center justify-center gap-3 text-center">
           <span className="text-xs font-black uppercase tracking-[0.2em]" style={{ color: cat.accent }}>
-            {cat.label} · Jornada {match.matchday}
+            {cat.label} · {roundLabel(match)}
           </span>
           <StatusBadge status={match.status} minute={match.liveMinute} />
         </div>

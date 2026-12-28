@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { motion } from 'framer-motion';
-import { Camera, ClipboardSignature, Coins, DoorClosed, Film, Image as ImageIcon, LogOut, MonitorPlay, Newspaper, Settings, Shield, Sparkles, Swords, Users, Wrench } from 'lucide-react';
+import { Camera, ClipboardSignature, Coins, DoorClosed, Film, Image as ImageIcon, LogOut, MonitorPlay, Newspaper, Settings, Shield, Sparkles, Swords, Trophy, Users, Wrench } from 'lucide-react';
 import { AdminGate } from '@/components/admin/AdminGate';
 import { AdminsManager } from '@/components/admin/AdminsManager';
+import { BracketManager } from '@/components/admin/BracketManager';
 import { ClubManager } from '@/components/admin/ClubManager';
 import { GateManager } from '@/components/admin/GateManager';
 import { LleidalitosManager } from '@/components/admin/LleidalitosManager';
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 
 const TABS = [
   { id: 'matches', label: 'Partits', icon: Swords },
+  { id: 'bracket', label: 'Fase final', icon: Trophy },
   { id: 'live', label: 'Directe (OBS)', icon: MonitorPlay },
   { id: 'teams', label: 'Equips', icon: Shield },
   { id: 'players', label: 'Jugadors', icon: Users },
@@ -144,6 +146,7 @@ export default function AdminPage() {
         </Tabs.List>
 
         <Tabs.Content value="matches" className="outline-none"><MatchManager /></Tabs.Content>
+        <Tabs.Content value="bracket" className="outline-none"><BracketManager /></Tabs.Content>
         <Tabs.Content value="live" className="outline-none"><ObsStudio /></Tabs.Content>
         <Tabs.Content value="teams" className="outline-none"><TeamManager /></Tabs.Content>
         <Tabs.Content value="players" className="outline-none"><PlayerManager /></Tabs.Content>

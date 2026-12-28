@@ -4,6 +4,7 @@ import { CATEGORY_BY_ID, isKeeper, normalizeCategory } from '@/config/site';
 import { DEFAULT_DECK, mergeDeck } from '@/obs/cards';
 import { computeStandings, playerRating, type StandingRow } from '@/lib/standings';
 import { matchTimestamp } from '@/lib/utils';
+import { roundShort } from '@/lib/bracket';
 
 export const PERIOD_LABEL: Record<ObsPeriod, string> = {
   '1T': '1a part',
@@ -261,8 +262,8 @@ export function tickerResultLines(data: Pick<LeagueData, 'teams' | 'matches'>, c
   const label = (m: Match) => {
     const h = teams.get(m.homeTeamId)?.shortName ?? '?';
     const a = teams.get(m.awayTeamId)?.shortName ?? '?';
-    if (m.status === 'scheduled') return `J${m.matchday} · ${h} vs ${a} · ${m.time}`;
-    return `${m.status === 'live' ? 'EN DIRECTE' : `J${m.matchday}`} · ${h} ${m.homeScore} - ${m.awayScore} ${a}`;
+    if (m.status === 'scheduled') return `${roundShort(m)} · ${h} vs ${a} · ${m.time}`;
+    return `${m.status === 'live' ? 'EN DIRECTE' : roundShort(m)} · ${h} ${m.homeScore} - ${m.awayScore} ${a}`;
   };
   const cat = data.matches.filter((m) => m.category === category);
   const live = cat.filter((m) => m.status === 'live');

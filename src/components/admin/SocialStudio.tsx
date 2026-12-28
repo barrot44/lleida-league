@@ -11,6 +11,7 @@ import { CATEGORIES, CATEGORY_BY_ID } from '@/config/site';
 import { useLeagueView } from '@/hooks/useLeagueView';
 import { useUiStore } from '@/store/useUiStore';
 import { formatDay } from '@/lib/utils';
+import { matchdayName } from '@/lib/bracket';
 
 type TemplateId = 'match' | 'matchday' | 'fixtures' | 'standings' | 'scorers' | 'mvp' | 'quintet';
 
@@ -167,7 +168,7 @@ export function SocialStudio() {
             >
               {matchdays.map((d) => (
                 <option key={d} value={d}>
-                  Jornada {d}
+                  {matchdayName(view.catMatches, d)}
                 </option>
               ))}
             </select>

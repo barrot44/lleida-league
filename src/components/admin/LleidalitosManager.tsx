@@ -10,6 +10,7 @@ import { cn, formatDateShort, matchTimestamp, toISODate, uid } from '@/lib/utils
 import { useLookups } from '@/hooks/useLeagueView';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
+import { roundShort } from '@/lib/bracket';
 
 const KINDS: LleidalitoKind[] = ['ajuda', 'premi', 'fitxatge', 'compra', 'ajust'];
 
@@ -132,7 +133,7 @@ export function LleidalitosManager() {
                 <option value="">—</option>
                 {teamMatches.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {CATEGORY_BY_ID[m.category].short} · J{m.matchday} · {teamMap.get(m.homeTeamId)?.shortName} vs {teamMap.get(m.awayTeamId)?.shortName} · {formatDateShort(m.date)}
+                    {CATEGORY_BY_ID[m.category].short} · {roundShort(m)} · {teamMap.get(m.homeTeamId)?.shortName} vs {teamMap.get(m.awayTeamId)?.shortName} · {formatDateShort(m.date)}
                   </option>
                 ))}
               </select>

@@ -12,6 +12,7 @@ import { decimal, dorsalLabel, formatDay } from '@/lib/utils';
 import type { Player, Team } from '@/types';
 import type { Edition } from '@/lib/cardArt';
 import { teamResults } from '@/lib/standings';
+import { roundShort } from '@/lib/bracket';
 
 /** Result of the team in a match: Victòria, Empat, Derrota. */
 const RESULT_LABEL = { W: 'V', D: 'E', L: 'D' } as const;
@@ -147,7 +148,7 @@ export function PlayerModal({ id, open, onClose }: { id: string; open: boolean; 
                         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] font-black text-white" style={{ background: RESULT_COLOR[result] }} title={RESULT_TITLE[result]}>
                           {RESULT_LABEL[result]}
                         </span>
-                        J{match.matchday} · {view.teamMap.get(match.homeTeamId)?.shortName} {match.homeScore}-{match.awayScore} {view.teamMap.get(match.awayTeamId)?.shortName}
+                        {roundShort(match)} · {view.teamMap.get(match.homeTeamId)?.shortName} {match.homeScore}-{match.awayScore} {view.teamMap.get(match.awayTeamId)?.shortName}
                       </span>
                       <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
                         {goals > 0 && <span className="text-white">⚽ {goals}</span>}

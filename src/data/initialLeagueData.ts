@@ -511,6 +511,7 @@ export function createInitialLeagueData(now: Date = new Date()): LeagueData {
     referees: REFEREES.map((ref, i) => ({ id: `r-${i + 1}`, ...ref })),
     videos: [],
     lleidalitoTx: [],
+    brackets: [],
     settings: DEFAULT_SETTINGS,
   };
 }

@@ -43,7 +43,7 @@ function Scoreboard({ s, now }: { s: ObsState; now: number }) {
         <span className="flex items-center gap-2 rounded-full bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-white">
           <span className="h-2 w-2 animate-pulse-live rounded-full bg-white" /> En directe
         </span>
-        <span className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">{s.categoryLabel}{sb.matchday ? ` · Jornada ${sb.matchday}` : ''}</span>
+        <span className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">{s.categoryLabel}{sb.round ? ` · ${sb.round}` : sb.matchday ? ` · Jornada ${sb.matchday}` : ''}</span>
       </div>
       <div className="flex items-center gap-3 sm:gap-6">
         {side(sb.home, sb.homeFouls, false)}

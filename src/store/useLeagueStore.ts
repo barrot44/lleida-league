@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Champion, GalleryItem, GateSettings, LeagueData, LleidalitoTx, Match, NewsItem, Player, PlayerStats, Referee, Sponsor, Team, VideoItem } from '@/types';
+import type { Bracket, CategoryId, Champion, GalleryItem, GateSettings, LeagueData, LleidalitoTx, Match, NewsItem, Player, PlayerStats, Referee, Sponsor, Team, VideoItem } from '@/types';
 import { DEFAULT_SETTINGS } from '@/lib/gate';
 import { createInitialLeagueData } from '@/data/initialLeagueData';
 import { emptyStats, recomputePlayerStats } from '@/lib/standings';
@@ -31,6 +31,9 @@ interface LeagueActions {
   deleteVideo: (id: string) => void;
   upsertLleidalitoTx: (item: LleidalitoTx) => void;
   deleteLleidalitoTx: (id: string) => void;
+  /** Saves the final phase of a competition (one per category). */
+  saveBracket: (bracket: Bracket) => void;
+  deleteBracket: (category: CategoryId) => void;
   /** Site access: open, launch countdown or maintenance. Shared with every visitor through the league data. */
   setGate: (patch: Partial<GateSettings>) => void;
   /** Removes every match and player (keeps teams, gallery, news and club info) to start a real season. */
@@ -55,6 +58,7 @@ export const pickData = (s: LeagueData): LeagueData => ({
   referees: s.referees,
   videos: s.videos,
   lleidalitoTx: s.lleidalitoTx,
+  brackets: s.brackets,
   settings: s.settings,
 });
 
@@ -161,12 +165,14 @@ export const useLeagueStore = create<LeagueStore>()(
       deleteVideo: (id) => set({ videos: get().videos.filter((v) => v.id !== id) }),
       upsertLleidalitoTx: (item) => set({ lleidalitoTx: upsert(get().lleidalitoTx, item) }),
       deleteLleidalitoTx: (id) => set({ lleidalitoTx: get().lleidalitoTx.filter((t) => t.id !== id) }),
+      saveBracket: (bracket) => set({ brackets: [...get().brackets.filter((b) => b.category !== bracket.category), bracket] }),
+      deleteBracket: (category) => set({ brackets: get().brackets.filter((b) => b.category !== category) }),
 
       setGate: (patch) => set({ settings: { ...get().settings, gate: { ...get().settings.gate, ...patch } } }),
 
-      startBlankSeason: () => set({ matches: [], players: [] }),
+      startBlankSeason: () => set({ matches: [], players: [], brackets: [] }),
 
-      clearLeague: (also) => set({ teams: [], players: [], matches: [], lleidalitoTx: [], ...(also.news ? { news: [] } : {}), ...(also.gallery ? { gallery: [] } : {}) }),
+      clearLeague: (also) => set({ teams: [], players: [], matches: [], lleidalitoTx: [], brackets: [], ...(also.news ? { news: [] } : {}), ...(also.gallery ? { gallery: [] } : {}) }),
 
       // The access gate is site configuration, not league data: it survives a reset.
       resetToSeed: () => set({ ...createInitialLeagueData(), settings: get().settings }),
@@ -187,6 +193,7 @@ export const useLeagueStore = create<LeagueStore>()(
           referees: isArray(d.referees) ? (d.referees as Referee[]) : get().referees,
           videos: isArray(d.videos) ? (d.videos as VideoItem[]) : get().videos,
           lleidalitoTx: isArray(d.lleidalitoTx) ? (d.lleidalitoTx as LleidalitoTx[]) : get().lleidalitoTx,
+          brackets: isArray(d.brackets) ? (d.brackets as Bracket[]) : get().brackets,
           settings: d.settings && typeof d.settings === 'object' ? { ...DEFAULT_SETTINGS, ...(d.settings as object), gate: { ...DEFAULT_SETTINGS.gate, ...((d.settings as { gate?: object }).gate ?? {}) } } : get().settings,
           players: recomputePlayerStats(players, matches),
         });
