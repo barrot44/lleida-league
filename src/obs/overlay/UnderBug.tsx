@@ -1,13 +1,14 @@
 import { motion } from 'framer-motion';
 import { BellRing, Crown, Smartphone, Star, Target } from 'lucide-react';
-import type { ObsStripItem } from '@/obs/types';
+import type { ObsNote, ObsNoteTone, ObsStripItem } from '@/obs/types';
+import { NOTE_ICONS } from '@/obs/notes';
 import { isPrediction, ranked, useTally, type MvpPoll } from '@/lib/mvp';
 import { CandidateMark } from '@/components/vote/CandidateMark';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { TeamCrest } from '@/components/ui/TeamCrest';
 import { QrCode } from '@/components/ui/QrCode';
 import { POSITION_LABEL } from '@/config/site';
-import { EASE_OUT, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
+import { EASE_OUT, FitLine, GOLD_GRADIENT, PANEL_BG, alpha, goldText } from '@/obs/overlay/kit';
 import { dorsalLabel } from '@/lib/utils';
 
 /** Same width as the scoreboard above it, so both read as one block. */
@@ -164,4 +165,39 @@ function AppStrip({ it }: { it: AppItem }) {
 /** Compact graphic under the scoreboard. */
 export function UnderBug({ item }: { item: ObsStripItem }) {
   return <motion.div {...shell}>{item.kind === 'poll' ? <PollStrip it={item} /> : item.kind === 'app' ? <AppStrip it={item} /> : <PlayerStrip it={item} />}</motion.div>;
+}
+
+const NOTE_TONE: Record<ObsNoteTone, { bg: string; border: string; fg: string }> = {
+  gold: { bg: GOLD_GRADIENT, border: 'rgba(251,191,36,.45)', fg: '#0b0f19' },
+  red: { bg: 'linear-gradient(135deg, #f87171 0%, #dc2626 100%)', border: 'rgba(239,68,68,.55)', fg: '#ffffff' },
+  blue: { bg: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)', border: 'rgba(59,130,246,.55)', fg: '#ffffff' },
+  green: { bg: 'linear-gradient(135deg, #34d399 0%, #059669 100%)', border: 'rgba(16,185,129,.55)', fg: '#ffffff' },
+};
+
+/** Small notice from «Durant el partit»: an icon block, a big title and an optional line under it. */
+export function NoteBug({ note }: { note: ObsNote }) {
+  const tone = NOTE_TONE[note.tone] ?? NOTE_TONE.gold;
+  const Icon = NOTE_ICONS[note.icon] as (typeof NOTE_ICONS)[string] | undefined;
+  const textMax = STRIP_W - (Icon ? 140 : 60);
+  return (
+    <motion.div {...shell}>
+      <div className="flex items-stretch overflow-hidden rounded-2xl border" style={{ maxWidth: STRIP_W, borderColor: tone.border, background: PANEL_BG, boxShadow: '0 18px 50px -12px rgba(0,0,0,.85)' }}>
+        {Icon && (
+          <span className="grid w-[78px] shrink-0 place-items-center" style={{ background: tone.bg, color: tone.fg }}>
+            <Icon size={40} strokeWidth={2.4} />
+          </span>
+        )}
+        <div className="min-w-0 px-5 py-3 font-display leading-none">
+          <p className="text-[36px] font-black uppercase text-white">
+            <FitLine text={note.title} max={textMax} />
+          </p>
+          {note.text && (
+            <p className="mt-1.5 text-[21px] font-bold text-slate-300">
+              <FitLine text={note.text} max={textMax} />
+            </p>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
 }

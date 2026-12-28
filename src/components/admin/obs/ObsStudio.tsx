@@ -12,6 +12,7 @@ import { BrandControls, LowerThirdControls, ScreenControls, TickerControls } fro
 import { ObsConnection } from '@/components/admin/obs/ObsConnection';
 import { MvpPollControls } from '@/components/admin/obs/MvpPollControls';
 import { DiceControls } from '@/components/admin/obs/DiceControls';
+import { DuringMatchControls } from '@/components/admin/obs/DuringMatchControls';
 import { PowerCardsControls } from '@/components/admin/obs/PowerCardsControls';
 import { SituationsControls } from '@/components/admin/obs/SituationsControls';
 import { PredictionControls } from '@/components/admin/obs/PredictionControls';
@@ -257,10 +258,11 @@ export function ObsStudio() {
           <SizeControls />
         </div>
         <div className="min-w-0 space-y-6">
-          {/* Most used first: graphics, cards, dice, MVP vote, match situations, ads and the bottom bar. */}
+          {/* Most used first: graphics, cards, dice, small notices, MVP vote, match situations, ads and the bottom bar. */}
           <GraphicsControls actions={actions} />
           <PowerCardsControls actions={actions} />
           <DiceControls actions={actions} />
+          <DuringMatchControls actions={actions} />
           <MvpPollControls actions={actions} />
           <SituationsControls actions={actions} />
           <VideoControls actions={actions} />

@@ -185,6 +185,20 @@ export interface ObsStrip {
   hideAt: number | null;
 }
 
+export type ObsNoteTone = 'gold' | 'red' | 'blue' | 'green';
+
+/** Small notice under the scoreboard, from «Durant el partit» (second half, penalty, next match…). */
+export interface ObsNote {
+  visible: boolean;
+  id: string;
+  /** Key of NOTE_ICONS ('' = no icon). */
+  icon: string;
+  title: string;
+  text: string;
+  tone: ObsNoteTone;
+  hideAt: number | null;
+}
+
 export type ObsScreenKind = 'starting' | 'brb' | 'halftime' | 'ending';
 
 export interface ObsScreen {
@@ -214,6 +228,8 @@ export interface ObsState {
   main: ObsMain;
   /** Under the scoreboard: live prediction or featured player. */
   strip: ObsStrip;
+  /** Under the scoreboard too, below the strip: the small notices of «Durant el partit». */
+  note: ObsNote;
   screen: ObsScreen;
   brand: { visible: boolean };
   sponsors: { visible: boolean; items: ObsSponsorItem[]; seconds: number };

@@ -12,7 +12,7 @@ import { DICE_DURATION, DiceRoll } from '@/obs/overlay/DiceRoll';
 import { ActiveCardBug, CARD_REVEAL_MS, CardRequestAlert, CardReveal, REQUEST_SCALE } from '@/obs/overlay/CardsLayer';
 import { cardIsLive } from '@/obs/cards';
 import { FitInside, boardMotion } from '@/obs/overlay/kit';
-import { UnderBug } from '@/obs/overlay/UnderBug';
+import { NoteBug, UnderBug } from '@/obs/overlay/UnderBug';
 import { VideoLayer } from '@/obs/overlay/VideoLayer';
 import { VersusEpic } from '@/obs/overlay/Versus';
 import { totalSeconds } from '@/lib/videos';
@@ -88,6 +88,8 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
   const showRequest = on('avisos') && !!cards.request && (!cards.draw || cards.draw.at < cards.request.at) && now - cards.request.at < 90_000;
   const showActiveCard = on('marcador') && cardIsLive(cards.active, sb.clock, now) && !showReveal;
   const strip = state.strip;
+  const note = state.note;
+  const showNote = on('avisos') && note.visible && !!note.title.trim() && (!note.hideAt || now < note.hideAt) && !showScreen;
   const showStrip = on('grafics') && strip.visible && !!strip.item && (!strip.hideAt || now < strip.hideAt) && !showScreen && !showMain;
   const playing = state.videos.playing;
   // A few seconds of margin: each overlay starts it on its own clock (see VideoLayer) and fades itself out.
@@ -149,6 +151,7 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
       <Sized k={k.sota} at={[SIDE, underTop]}>
         <div className="absolute flex flex-col items-start gap-3" style={{ left: SIDE, top: underTop }}>
           <AnimatePresence mode="popLayout">{showStrip && strip.item && <UnderBug key={strip.id} item={strip.item} />}</AnimatePresence>
+          <AnimatePresence mode="popLayout">{showNote && <NoteBug key={note.id} note={note} />}</AnimatePresence>
           <AnimatePresence mode="popLayout">{showActiveCard && activeDef && cards.active && <ActiveCardBug key={cards.active.id} active={cards.active} card={activeDef} clock={sb.clock} now={now} />}</AnimatePresence>
           <AnimatePresence mode="popLayout">{flash && flash.kind !== 'goal' && <SideFlash key={flash.id} f={flash} />}</AnimatePresence>
         </div>

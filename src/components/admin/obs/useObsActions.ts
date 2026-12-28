@@ -241,6 +241,7 @@ export function useObsActions(sync: boolean) {
         flash: null,
         main: { ...s.main, visible: false },
         strip: { ...s.strip, visible: false },
+        note: { ...s.note, visible: false },
         lower: { ...s.lower, visible: false },
         screen: { ...s.screen, visible: false },
         videos: { ...s.videos, playing: null },
