@@ -187,6 +187,18 @@ export interface ObsStrip {
 
 export type ObsNoteTone = 'gold' | 'red' | 'blue' | 'green';
 
+/** A face or a crest inside a notice (a scorer, the top scorer, a team in the table…). */
+export interface ObsNoteItem {
+  /** Without a player the team crest is shown. */
+  player?: Pick<ObsPlayer, 'name' | 'photoUrl' | 'dorsal'>;
+  team: ObsTeam;
+  label: string;
+  /** Figure in gold under the name («3 gols», «2n · 15 pts»). */
+  value?: string;
+  /** Last results, oldest first (the streak). */
+  form?: ('W' | 'D' | 'L')[];
+}
+
 /** Small notice under the scoreboard, from «Durant el partit» (second half, penalty, next match…). */
 export interface ObsNote {
   visible: boolean;
@@ -196,6 +208,8 @@ export interface ObsNote {
   title: string;
   text: string;
   tone: ObsNoteTone;
+  /** Faces or crests under the title (stats notices). */
+  items?: ObsNoteItem[];
   hideAt: number | null;
 }
 

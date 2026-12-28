@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { BellRing, Crown, Smartphone, Star, Target } from 'lucide-react';
-import type { ObsNote, ObsNoteTone, ObsStripItem } from '@/obs/types';
+import type { ObsNote, ObsNoteItem, ObsNoteTone, ObsStripItem } from '@/obs/types';
 import { NOTE_ICONS } from '@/obs/notes';
 import { isPrediction, ranked, useTally, type MvpPoll } from '@/lib/mvp';
 import { CandidateMark } from '@/components/vote/CandidateMark';
@@ -174,27 +174,77 @@ const NOTE_TONE: Record<ObsNoteTone, { bg: string; border: string; fg: string }>
   green: { bg: 'linear-gradient(135deg, #34d399 0%, #059669 100%)', border: 'rgba(16,185,129,.55)', fg: '#ffffff' },
 };
 
-/** Small notice from «Durant el partit»: an icon block, a big title and an optional line under it. */
+const FORM: Record<'W' | 'D' | 'L', { letter: string; bg: string }> = {
+  W: { letter: 'V', bg: '#10b981' },
+  D: { letter: 'E', bg: '#64748b' },
+  L: { letter: 'D', bg: '#ef4444' },
+};
+
+/** Inside width of a notice: the strip minus its borders and side padding. */
+const NOTE_INNER = STRIP_W - 2 - 40;
+const ICON_W = 78;
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+/** A face (or a crest) with a name and a figure in gold. */
+function NoteChip({ it, width }: { it: ObsNoteItem; width: number }) {
+  const nameMax = width - 20 - 54 - 10;
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border-l-4 bg-white/[0.05] px-2.5 py-2" style={{ borderColor: it.team.primaryColor }}>
+      <span className="grid h-[54px] w-[54px] shrink-0 place-items-center">{it.player ? <PlayerAvatar player={it.player} team={it.team} size={54} /> : <TeamCrest team={it.team} size={44} />}</span>
+      <div className="min-w-0 leading-none">
+        <p className="text-[22px] font-black uppercase text-white">
+          <FitLine text={it.label} fallback={it.player ? firstName(it.label) : it.team.shortName} max={nameMax} />
+        </p>
+        {it.value && (
+          <p className="mt-1 text-[17px] font-bold" style={goldText}>
+            <FitLine text={it.value} max={nameMax} />
+          </p>
+        )}
+        {it.form && it.form.length > 0 && (
+          <span className="mt-1.5 flex gap-1">
+            {it.form.map((f, i) => (
+              <span key={i} className="grid h-[24px] w-[24px] place-items-center rounded-md text-[14px] font-black text-white" style={{ background: FORM[f].bg }}>
+                {FORM[f].letter}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Small notice from «Durant el partit»: an icon block, a big title, an optional line and, for stats, faces or crests. */
 export function NoteBug({ note }: { note: ObsNote }) {
   const tone = NOTE_TONE[note.tone] ?? NOTE_TONE.gold;
   const Icon = NOTE_ICONS[note.icon] as (typeof NOTE_ICONS)[string] | undefined;
-  const textMax = STRIP_W - (Icon ? 140 : 60);
+  const inner = NOTE_INNER - (Icon ? ICON_W : 0);
+  const items = note.items ?? [];
+  const cols = Math.min(items.length, 3);
+  const chipW = cols ? (inner - 12 * (cols - 1)) / cols : 0;
   return (
     <motion.div {...shell}>
-      <div className="flex items-stretch overflow-hidden rounded-2xl border" style={{ maxWidth: STRIP_W, borderColor: tone.border, background: PANEL_BG, boxShadow: '0 18px 50px -12px rgba(0,0,0,.85)' }}>
+      <div className="flex items-stretch overflow-hidden rounded-2xl border" style={{ width: items.length ? STRIP_W : undefined, maxWidth: STRIP_W, borderColor: tone.border, background: PANEL_BG, boxShadow: '0 18px 50px -12px rgba(0,0,0,.85)' }}>
         {Icon && (
-          <span className="grid w-[78px] shrink-0 place-items-center" style={{ background: tone.bg, color: tone.fg }}>
+          <span className="grid shrink-0 place-items-center" style={{ width: ICON_W, background: tone.bg, color: tone.fg }}>
             <Icon size={40} strokeWidth={2.4} />
           </span>
         )}
-        <div className="min-w-0 px-5 py-3 font-display leading-none">
-          <p className="text-[36px] font-black uppercase text-white">
-            <FitLine text={note.title} max={textMax} />
+        <div className="min-w-0 flex-1 px-5 py-3 font-display leading-none">
+          <p className={items.length ? 'text-[32px] font-black uppercase text-white' : 'text-[36px] font-black uppercase text-white'}>
+            <FitLine text={note.title} max={inner} />
           </p>
           {note.text && (
-            <p className="mt-1.5 text-[21px] font-bold text-slate-300">
-              <FitLine text={note.text} max={textMax} />
+            <p className="mt-1.5 text-[20px] font-bold text-slate-300">
+              <FitLine text={note.text} max={inner} />
             </p>
+          )}
+          {items.length > 0 && (
+            <div className="mt-3 grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+              {items.map((it, i) => (
+                <NoteChip key={i} it={it} width={chipW} />
+              ))}
+            </div>
           )}
         </div>
       </div>
