@@ -18,6 +18,8 @@ export type CamView = 'live' | 'wait' | 'preview';
 
 export interface SplitInfo {
   title: string;
+  /** A sponsor ad (labelled «Publicitat»), or one of the league's own videos. */
+  ad: boolean;
   /** 1-based position of this ad in the break. */
   index: number;
   count: number;
@@ -61,7 +63,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The break with the match still visible: the ad big, the camera small at the bottom right, score and countdown. */
+/** The break with the match still visible: the video or ad big, the camera small at the bottom right, score and countdown. */
 export function SplitAdFrame({ accent, sb, now, cam, info, children }: Props) {
   const hasMatch = !!sb.home && !!sb.away;
   return (
@@ -83,14 +85,14 @@ export function SplitAdFrame({ accent, sb, now, cam, info, children }: Props) {
       {/* The ad */}
       <div className="absolute overflow-hidden rounded-[26px] bg-black" style={{ ...px(SPLIT_AD), boxShadow: `0 0 0 3px ${alpha('#fbbf24', 0.6)}, 0 0 70px -18px rgba(245,158,11,.55), 0 30px 80px -20px rgba(0,0,0,.9)` }}>
         {children}
-        <span className="absolute left-6 top-6 rounded-lg bg-black/60 px-4 py-1.5 text-[20px] font-black uppercase tracking-[0.25em] text-white/85">Publicitat</span>
+        {info?.ad && <span className="absolute left-6 top-6 rounded-lg bg-black/60 px-4 py-1.5 text-[20px] font-black uppercase tracking-[0.25em] text-white/85">Publicitat</span>}
       </div>
 
       {/* Under the ad: what it is and when the match is back */}
       <div className="absolute flex items-center gap-8 overflow-hidden rounded-[24px] border border-white/10 px-9" style={{ left: SPLIT_AD.x, top: SPLIT_AD.y + SPLIT_AD.h + 24, width: SPLIT_AD.w, height: 1032 - (SPLIT_AD.y + SPLIT_AD.h + 24), background: PANEL_BG }}>
         <div className="min-w-0 flex-1">
           <p className="text-[22px] font-black uppercase tracking-[0.3em] text-amber-300/90">
-            {info ? (info.count > 1 ? `Patrocinador · ${info.index} de ${info.count}` : 'Patrocinador') : 'Lleida League'}
+            {[info?.ad ? 'Patrocinador' : 'Lleida League', info && info.count > 1 ? `${info.index} de ${info.count}` : ''].filter(Boolean).join(' · ')}
           </p>
           <FitLine text={info?.title || 'Tornem al partit'} max={860} className="mt-2 text-[58px] font-black uppercase leading-none text-white" />
         </div>

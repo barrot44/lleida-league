@@ -199,12 +199,12 @@ export function VideoControls({ actions }: { actions: Actions }) {
       )}
 
       <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3" data-ad-layout>
-        <p className="label">Com surten els anuncis</p>
-        <div role="radiogroup" aria-label="Com surten els anuncis" className="grid gap-2 sm:grid-cols-2">
+        <p className="label">Com surten els vídeos i anuncis</p>
+        <div role="radiogroup" aria-label="Com surten els vídeos i anuncis" className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              [false, 'Pantalla completa', 'L’anunci tapa tota la pantalla'],
-              [true, 'Anunci + càmera', 'Anunci gran i la càmera petita a baix a la dreta'],
+              [false, 'Pantalla completa', 'El vídeo tapa tota la pantalla'],
+              [true, 'Anunci + càmera', 'Vídeo gran i la càmera petita a baix a la dreta'],
             ] as const
           ).map(([split, label, hint]) => (
             <button
@@ -226,7 +226,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
         {videos.split && (
           <p className={cn('mt-2 text-[11px] leading-relaxed', exec?.connected ? 'text-emerald-300/90' : 'text-amber-200/90')}>
             {exec?.connected
-              ? 'OBS està connectat: durant cada anunci, OBS posa tota la imatge de la càmera, petita, dins el requadre. Els vídeos (intro, promos) continuen a pantalla completa.'
+              ? 'OBS està connectat: mentre surt qualsevol vídeo o anunci, OBS posa tota la imatge de la càmera, petita, dins el requadre. Només la intro automàtica en començar el partit surt a pantalla completa.'
               : 'Perquè al requadre petit hi surti tota la imatge de la càmera, la capa d’OBS ha d’estar connectada: a «Connexió amb OBS», connecta’t des de l’ordinador d’OBS i prem «Afegeix la capa a l’escena actual». Si no, al requadre només es veu la cantonada de baix a la dreta de la càmera.'}
           </p>
         )}

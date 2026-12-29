@@ -66,7 +66,7 @@ export function SituationsControls({ actions }: { actions: Actions }) {
             ...base,
             scoreboard: { ...s.scoreboard, visible: true },
             lower: { ...s.lower, visible: false },
-            videos: { ...s.videos, playing: intro ? { id: uid('play'), at: now + VIDEO_LEAD_MS, items: [intro] } : null },
+            videos: { ...s.videos, playing: intro ? { id: uid('play'), at: now + VIDEO_LEAD_MS, items: [intro], full: true } : null },
           };
         }
         case 'temps-mort':

@@ -285,14 +285,15 @@ export interface ObsVideoItem {
 export interface ObsVideos {
   library: ObsVideoItem[];
   /** On air: played one after another from `at` (a single video or an ad break). A new `id` on each start. */
-  playing: { id: string; at: number; items: ObsVideoItem[] } | null;
+  /** `full`: always full screen, whatever `split` says (the live intro at kick-off). */
+  playing: { id: string; at: number; items: ObsVideoItem[]; full?: boolean } | null;
   /** 0–1. */
   volume: number;
   /** Half-time on autopilot: the «Descans» situation plays these videos (then the half-time screen stays). */
   halftime: { auto: boolean; mode: 'all' | 'ads' | 'picked'; ids: string[] };
   /** The live intro: going from «Prepartit» to «Partit» plays this video first. */
   kickoff: { auto: boolean; id: string | null };
-  /** «Anunci + càmera»: sponsor ads play in a big box with the live camera small at the bottom right (videos stay full screen). */
+  /** «Anunci + càmera»: what is played goes in a big box with the live camera small at the bottom right. */
   split: boolean;
 }
 

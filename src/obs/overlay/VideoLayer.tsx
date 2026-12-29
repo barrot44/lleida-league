@@ -13,7 +13,7 @@ interface Props {
   now: number;
   /** The admin panel's copy: muted, and a placeholder where the camera goes. */
   preview?: boolean;
-  /** «Anunci + càmera»: ads play in a big box with the live camera small at the bottom right. */
+  /** «Anunci + càmera»: the videos play in a big box with the live camera small at the bottom right. */
   split?: boolean;
   /** How the camera window looks right now (see SplitAdFrame). */
   cam?: CamView;
@@ -50,7 +50,8 @@ export function VideoLayer({ playing, volume, now, preview, split, cam = 'live',
 
   const fadeIn = Math.min(1, Math.max(0, (now - (local.at - VIDEO_LEAD_MS)) / 350));
   const fadeOut = over ? 0 : pos && pos.left < 0.45 ? pos.left / 0.45 : 1;
-  const isSplit = (x?: ObsVideoItem) => !!split && x?.kind === 'ad';
+  // Every video and ad of the list, except the live intro at kick-off (always full screen).
+  const isSplit = (x?: ObsVideoItem) => !!split && !playing.full && !!x;
   // During the black pause between two videos, the layout of the one coming.
   const splitNow = isSplit(item);
   const itemLeft = pos && !pos.gap && item ? Math.max(0, item.seconds - pos.offset) : Infinity;
@@ -106,7 +107,7 @@ export function VideoLayer({ playing, volume, now, preview, split, cam = 'live',
   const preload = next && <video key={`pre-${playing.id}-${index + 1}`} src={next.url} preload="auto" muted className="hidden" />;
 
   if (splitNow) {
-    // Ads in a row: numbered among the ads around this one.
+    // Numbered among the split videos around this one.
     let first = index;
     while (first > 0 && isSplit(playing.items[first - 1])) first--;
     let last = index;
@@ -118,7 +119,7 @@ export function VideoLayer({ playing, volume, now, preview, split, cam = 'live',
           sb={sb}
           now={now}
           cam={preview ? 'preview' : cam}
-          info={{ title: item.title, index: index - first + 1, count: last - first + 1, left: pos?.left ?? 0, progress: pos && !gap && item.seconds > 0 ? pos.offset / item.seconds : 0 }}
+          info={{ title: item.title, ad: item.kind === 'ad', index: index - first + 1, count: last - first + 1, left: pos?.left ?? 0, progress: pos && !gap && item.seconds > 0 ? pos.offset / item.seconds : 0 }}
         >
           {video}
         </SplitAdFrame>
