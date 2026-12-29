@@ -1,9 +1,29 @@
 import { useEffect, useRef } from 'react';
-import type { ObsVideos } from '@/obs/types';
+import type { ObsScoreboard, ObsVideoItem, ObsVideos } from '@/obs/types';
 import { VIDEO_LEAD_MS, fmtSeconds, videoPosition } from '@/lib/videos';
 import { GOLD_GRADIENT } from '@/obs/overlay/kit';
+import { SPLIT_LEAVE_S } from '@/obs/splitAd';
+import { SplitAdFrame, type CamView } from '@/obs/overlay/SplitAd';
 
 type Playing = NonNullable<ObsVideos['playing']>;
+
+interface Props {
+  playing: Playing;
+  volume: number;
+  now: number;
+  /** The admin panel's copy: muted, and a placeholder where the camera goes. */
+  preview?: boolean;
+  /** «Anunci + càmera»: ads play in a big box with the live camera small at the bottom right. */
+  split?: boolean;
+  /** How the camera window looks right now (see SplitAdFrame). */
+  cam?: CamView;
+  sb: ObsScoreboard;
+  accent: string;
+  /** Tells the overlay inside OBS when to move the live scene into the small box (true) and back (false). */
+  onSplitCam?: (want: boolean) => void;
+  /** True while the «Anunci + càmera» frame fully covers the screen (the stage hides the rest meanwhile). */
+  onSplitSolid?: (solid: boolean) => void;
+}
 
 /**
  * Full-screen video / ad break, driven by the clock (`playing.at` + the lengths): a copy of the overlay reloaded
@@ -11,7 +31,7 @@ type Playing = NonNullable<ObsVideos['playing']>;
  * is received), so a phone and the OBS computer whose clocks differ a few seconds still start it from the top.
  * `preview` (admin panel) plays it muted.
  */
-export function VideoLayer({ playing, volume, now, preview }: { playing: Playing; volume: number; now: number; preview?: boolean }) {
+export function VideoLayer({ playing, volume, now, preview, split, cam = 'live', sb, accent, onSplitCam, onSplitSolid }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const startAt = useRef<number | null>(null);
   if (startAt.current === null) {
@@ -27,6 +47,28 @@ export function VideoLayer({ playing, volume, now, preview }: { playing: Playing
   const next = playing.items[index + 1];
   const over = started && !pos;
   const gap = !!pos?.gap;
+
+  const fadeIn = Math.min(1, Math.max(0, (now - (local.at - VIDEO_LEAD_MS)) / 350));
+  const fadeOut = over ? 0 : pos && pos.left < 0.45 ? pos.left / 0.45 : 1;
+  const isSplit = (x?: ObsVideoItem) => !!split && x?.kind === 'ad';
+  // During the black pause between two videos, the layout of the one coming.
+  const splitNow = isSplit(item);
+  const itemLeft = pos && !pos.gap && item ? Math.max(0, item.seconds - pos.offset) : Infinity;
+  // The camera goes into the box once the frame covers the screen, and back a moment before the frame goes away.
+  const leaving = !pos || pos.left < SPLIT_LEAVE_S || (!isSplit(next) && itemLeft < SPLIT_LEAVE_S);
+  const wantCam = !preview && splitNow && fadeIn >= 1 && !over && !leaving;
+
+  // Fully opaque on screen: after the fade-in (plus its CSS transition) and until the fade-out starts.
+  const solid = splitNow && now - (local.at - VIDEO_LEAD_MS) >= 650 && fadeOut >= 1;
+
+  useEffect(() => {
+    onSplitCam?.(wantCam);
+  }, [wantCam, onSplitCam]);
+  useEffect(() => () => onSplitCam?.(false), [onSplitCam]);
+  useEffect(() => {
+    onSplitSolid?.(solid);
+  }, [solid, onSplitSolid]);
+  useEffect(() => () => onSplitSolid?.(false), [onSplitSolid]);
 
   useEffect(() => {
     const v = ref.current;
@@ -56,16 +98,39 @@ export function VideoLayer({ playing, volume, now, preview }: { playing: Playing
   });
 
   if (!item) return null;
-  const fadeIn = Math.min(1, Math.max(0, (now - (local.at - VIDEO_LEAD_MS)) / 350));
-  const fadeOut = over ? 0 : pos && pos.left < 0.45 ? pos.left / 0.45 : 1;
   const hasAds = playing.items.some((x) => x.kind === 'ad');
+
+  // Between two videos: a short black screen (the next one waits, already loaded, underneath).
+  const video = <video key={`${playing.id}-${index}`} ref={ref} src={item.url} preload="auto" playsInline muted={preview} className="h-full w-full object-contain" style={{ opacity: gap ? 0 : 1 }} />;
+  // Next file loading in the background, so the cut is instant.
+  const preload = next && <video key={`pre-${playing.id}-${index + 1}`} src={next.url} preload="auto" muted className="hidden" />;
+
+  if (splitNow) {
+    // Ads in a row: numbered among the ads around this one.
+    let first = index;
+    while (first > 0 && isSplit(playing.items[first - 1])) first--;
+    let last = index;
+    while (last < playing.items.length - 1 && isSplit(playing.items[last + 1])) last++;
+    return (
+      <div className="absolute inset-0 z-[60] transition-opacity duration-300" style={{ opacity: Math.min(fadeIn, fadeOut) }}>
+        <SplitAdFrame
+          accent={accent}
+          sb={sb}
+          now={now}
+          cam={preview ? 'preview' : cam}
+          info={{ title: item.title, index: index - first + 1, count: last - first + 1, left: pos?.left ?? 0, progress: pos && !gap && item.seconds > 0 ? pos.offset / item.seconds : 0 }}
+        >
+          {video}
+        </SplitAdFrame>
+        {preload}
+      </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 z-[60] bg-black transition-opacity duration-300" style={{ opacity: Math.min(fadeIn, fadeOut) }}>
-      {/* Between two videos: a short black screen (the next one waits, already loaded, underneath). */}
-      <video key={`${playing.id}-${index}`} ref={ref} src={item.url} preload="auto" playsInline muted={preview} className="h-full w-full object-contain" style={{ opacity: gap ? 0 : 1 }} />
-      {/* Next file loading in the background, so the cut is instant. */}
-      {next && <video key={`pre-${playing.id}-${index + 1}`} src={next.url} preload="auto" muted className="hidden" />}
+      {video}
+      {preload}
       {hasAds && started && pos && !gap && (
         <div className="absolute right-[48px] top-[40px] flex items-center gap-3 font-display">
           {item.kind === 'ad' && <span className="rounded-lg bg-black/55 px-4 py-1.5 text-[22px] font-black uppercase tracking-[0.25em] text-white/85">Publicitat</span>}

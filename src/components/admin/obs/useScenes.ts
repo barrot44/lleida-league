@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ObsExecStatus } from '@/obs/types';
 import { onExecStatus } from '@/obs/bus';
-import { VIDEO_SCENE } from '@/obs/executor';
+import { AD_SCENE, VIDEO_SCENE } from '@/obs/executor';
 import { useObsLink } from '@/obs/useObsLink';
 import { useNow } from '@/hooks/useNow';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
@@ -21,7 +21,7 @@ export function useScenes(actions: Actions) {
   const exec = useExecStatus();
   const link = useObsLink();
   const execOn = !!exec?.connected;
-  const scenes = (execOn ? exec.scenes : link.status === 'on' ? link.scenes : []).filter((s) => s !== VIDEO_SCENE);
+  const scenes = (execOn ? exec.scenes : link.status === 'on' ? link.scenes : []).filter((s) => s !== VIDEO_SCENE && s !== AD_SCENE);
   const current = execOn ? exec.currentScene : link.currentScene;
 
   const goScene = (scene: string, withTransition: boolean) => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ObsLayerId, ObsState } from '@/obs/types';
 import type { ExecFx } from '@/obs/executor';
@@ -14,6 +14,7 @@ import { cardIsLive } from '@/obs/cards';
 import { FitInside, boardMotion } from '@/obs/overlay/kit';
 import { NoteBug, UnderBug } from '@/obs/overlay/UnderBug';
 import { VideoLayer } from '@/obs/overlay/VideoLayer';
+import { SplitAdFrame } from '@/obs/overlay/SplitAd';
 import { VersusEpic } from '@/obs/overlay/Versus';
 import { totalSeconds } from '@/lib/videos';
 
@@ -58,12 +59,17 @@ interface Props {
   fx?: ExecFx;
   /** The admin panel's copy: videos play muted. */
   preview?: boolean;
+  /** This page also drives OBS (it can move the camera into the small box of «Anunci + càmera»). */
+  exec?: boolean;
+  /** See VideoLayer. */
+  onSplitCam?: (want: boolean) => void;
 }
 
 /** The whole 1920×1080 broadcast canvas. Used by the OBS page and by the live preview of the admin panel. */
-export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Props) {
+export function Stage({ state, now, layers = null, scale = 1, fx, preview, exec, onSplitCam }: Props) {
   const on = (id: ObsLayerId) => !layers || layers.has(id);
   const sting = useSting(state.transition);
+  const [splitSolid, setSplitSolid] = useState(false);
   const sb = state.scoreboard;
   const showScore = on('marcador') && sb.visible && !!sb.home && !!sb.away;
   const flash = on('avisos') && flashActive(state.flash, now) ? state.flash : null;
@@ -94,6 +100,13 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
   const playing = state.videos.playing;
   // A few seconds of margin: each overlay starts it on its own clock (see VideoLayer) and fades itself out.
   const showVideo = on('videos') && !!playing && playing.items.length > 0 && now < playing.at + totalSeconds(playing.items) * 1000 + 6000;
+  // «Anunci + càmera»: see-through window over the camera, covered while OBS moves the live scene into it.
+  const cam = exec ? (fx?.camLive ? 'live' : 'wait') : 'live';
+  // The break was stopped while OBS still has the camera in the box: the frame stays until it is back.
+  const holdSplit = on('videos') && !!fx?.camScene && !showVideo;
+  // Nothing of the overlay may show inside the camera window (QR corner, half-time screen…): while the frame
+  // covers the screen, the rest is hidden (kept mounted, so nothing replays its entrance afterwards).
+  const behindSplit = (showVideo && splitSolid) || holdSplit;
 
   // Sizes chosen in the control room, and where the neighbours of a resized element move to so nothing overlaps.
   const k = state.sizes;
@@ -113,6 +126,7 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
       className="relative overflow-hidden"
       style={{ width: STAGE_W, height: STAGE_H, transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: 'top left' }}
     >
+      <div className="contents" style={behindSplit ? { visibility: 'hidden' } : undefined}>
       <Sized k={k.marcador} at={[SIDE, 24]}>
         <AnimatePresence>{showScore && <Scorebug key="score" sb={sb} now={now} />}</AnimatePresence>
       </Sized>
@@ -168,7 +182,19 @@ export function Stage({ state, now, layers = null, scale = 1, fx, preview }: Pro
       <AnimatePresence>
         {showScreen && <FullScreen key={`screen-${state.screen.kind}`} screen={state.screen} sb={sb} sponsors={state.sponsors.items} accent={state.accent} now={now} />}
       </AnimatePresence>
-      <AnimatePresence>{showVideo && playing && <VideoLayer key={playing.id} playing={playing} volume={state.videos.volume} now={now} preview={preview} />}</AnimatePresence>
+      </div>
+      <AnimatePresence>
+        {showVideo && playing && (
+          <VideoLayer key={playing.id} playing={playing} volume={state.videos.volume} now={now} preview={preview} split={state.videos.split} cam={cam} sb={sb} accent={state.accent} onSplitCam={onSplitCam} onSplitSolid={setSplitSolid} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {holdSplit && (
+          <motion.div key="split-hold" className="absolute inset-0 z-[60]" exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+            <SplitAdFrame accent={state.accent} sb={sb} now={now} cam={cam} info={null} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>{covered && <Stinger key="sting" accent={state.accent} />}</AnimatePresence>
     </div>
   );

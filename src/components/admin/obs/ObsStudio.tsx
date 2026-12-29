@@ -15,8 +15,6 @@ import { DiceControls } from '@/components/admin/obs/DiceControls';
 import { DuringMatchControls } from '@/components/admin/obs/DuringMatchControls';
 import { PowerCardsControls } from '@/components/admin/obs/PowerCardsControls';
 import { SituationsControls } from '@/components/admin/obs/SituationsControls';
-import { PredictionControls } from '@/components/admin/obs/PredictionControls';
-import { NotifyControls } from '@/components/admin/obs/NotifyControls';
 import { VideoControls } from '@/components/admin/obs/VideoControls';
 import { SizeControls } from '@/components/admin/obs/SizeControls';
 import { YoutubeTitles } from '@/components/admin/YoutubeTitles';
@@ -267,11 +265,9 @@ export function ObsStudio() {
           <SituationsControls actions={actions} />
           <VideoControls actions={actions} />
           <TickerControls actions={actions} />
-          <PredictionControls actions={actions} />
           <LowerThirdControls actions={actions} />
           <ScreenControls actions={actions} />
           <BrandControls actions={actions} />
-          <NotifyControls actions={actions} />
         </div>
       </div>
 

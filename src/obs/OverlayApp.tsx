@@ -30,7 +30,7 @@ function useViewportScale() {
 /** Transparent page loaded by OBS as a "Browser" source (1920×1080). */
 export default function OverlayApp() {
   const [state, setState] = useState<ObsState>(defaultObsState);
-  const [fx, setFx] = useState<ExecFx>({ cover: false, video: null });
+  const [fx, setFx] = useState<ExecFx>({ cover: false, video: null, camScene: false, camLive: false });
   const layers = useMemo(layersFromUrl, []);
   const scale = useViewportScale();
   const now = useNow(250);
@@ -53,5 +53,5 @@ export default function OverlayApp() {
     executor?.handle(state.cmds);
   }, [executor, state.cmds]);
 
-  return <Stage state={state} now={now} layers={layers} scale={scale} fx={fx} />;
+  return <Stage state={state} now={now} layers={layers} scale={scale} fx={fx} exec={!!executor} onSplitCam={executor?.setSplit} />;
 }

@@ -4,6 +4,7 @@ import type { ObsVideoItem } from '@/obs/types';
 import { useObsStore } from '@/obs/useObsStore';
 import { useUiStore } from '@/store/useUiStore';
 import { useNow } from '@/hooks/useNow';
+import { useExecStatus } from '@/components/admin/obs/useScenes';
 import { SectionCard } from '@/components/admin/fields';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { useObsActions } from '@/components/admin/obs/useObsActions';
@@ -18,6 +19,22 @@ type Kind = ObsVideoItem['kind'];
 
 const LEVELS = [0.25, 0.5, 0.75, 1];
 
+/** Tiny drawing of each layout, so the choice reads at a glance. */
+function LayoutIcon({ split }: { split: boolean }) {
+  return (
+    <span className="relative block h-9 w-16 shrink-0 overflow-hidden rounded-md border border-white/20 bg-slate-900">
+      {split ? (
+        <>
+          <span className="absolute left-[3px] top-[3px] h-[22px] w-[40px] rounded-[3px] bg-amber-400/80" />
+          <span className="absolute bottom-[3px] right-[3px] h-[12px] w-[18px] rounded-[2px] border border-amber-200 bg-sky-500/80" />
+        </>
+      ) : (
+        <span className="absolute inset-[3px] rounded-[3px] bg-amber-400/80" />
+      )}
+    </span>
+  );
+}
+
 const titleFromFile = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Vídeo';
 
 /** Full-screen videos for the live (intros, promos) and sponsor ads, played by the overlay inside OBS. */
@@ -25,6 +42,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
   const toast = useUiStore((s) => s.toast);
   const videos = useObsStore((s) => s.state.videos);
   const now = useNow(500);
+  const exec = useExecStatus();
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<Kind>('video');
   const [upload, setUpload] = useState<{ name: string; p: number; compressing?: boolean } | null>(null);
@@ -180,6 +198,40 @@ export function VideoControls({ actions }: { actions: Actions }) {
         </div>
       )}
 
+      <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3" data-ad-layout>
+        <p className="label">Com surten els anuncis</p>
+        <div role="radiogroup" aria-label="Com surten els anuncis" className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              [false, 'Pantalla completa', 'L’anunci tapa tota la pantalla'],
+              [true, 'Anunci + càmera', 'Anunci gran i la càmera petita a baix a la dreta'],
+            ] as const
+          ).map(([split, label, hint]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={videos.split === split}
+              onClick={() => set((v) => ({ ...v, split }))}
+              className={cn('flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition', videos.split === split ? 'border-amber-400 bg-amber-400/15' : 'border-white/10 hover:border-white/25')}
+            >
+              <LayoutIcon split={split} />
+              <span className="leading-tight">
+                <span className={cn('block text-sm font-black', videos.split === split ? 'text-amber-200' : 'text-slate-200')}>{label}</span>
+                <span className="block text-[11px] text-slate-500">{hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {videos.split && (
+          <p className={cn('mt-2 text-[11px] leading-relaxed', exec?.connected ? 'text-emerald-300/90' : 'text-amber-200/90')}>
+            {exec?.connected
+              ? 'OBS està connectat: durant cada anunci, OBS posa tota la imatge de la càmera, petita, dins el requadre. Els vídeos (intro, promos) continuen a pantalla completa.'
+              : 'Perquè al requadre petit hi surti tota la imatge de la càmera, la capa d’OBS ha d’estar connectada: a «Connexió amb OBS», connecta’t des de l’ordinador d’OBS i prem «Afegeix la capa a l’escena actual». Si no, al requadre només es veu la cantonada de baix a la dreta de la càmera.'}
+          </p>
+        )}
+      </div>
+
       {lib.length > 0 && (
         <div className="mb-4 space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">
@@ -324,7 +376,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
         ))}
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-        Surten a pantalla completa a la capa d’OBS, per sobre de tot. Perquè el so vagi al directe, a OBS obre les propietats de la font de navegador i marca <strong>«Controla l’àudio mitjançant OBS»</strong>. A la vista prèvia d’aquí es veuen sense so.
+        Surten a la capa d’OBS, per sobre de tot. Perquè el so vagi al directe, a OBS obre les propietats de la font de navegador i marca <strong>«Controla l’àudio mitjançant OBS»</strong>. A la vista prèvia d’aquí es veuen sense so.
       </p>
 
       <ConfirmDialog

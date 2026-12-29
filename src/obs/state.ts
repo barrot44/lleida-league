@@ -75,7 +75,7 @@ export function defaultObsState(): ObsState {
     stream: { url: '' },
     situations: { scenes: {}, active: null, transition: true },
     notify: { auto: true },
-    videos: { library: [], playing: null, volume: 1, halftime: { auto: false, mode: 'ads', ids: [] }, kickoff: { auto: false, id: null } },
+    videos: { library: [], playing: null, volume: 1, halftime: { auto: false, mode: 'ads', ids: [] }, kickoff: { auto: false, id: null }, split: false },
     sizes: defaultSizes(),
   };
 }
@@ -125,6 +125,7 @@ export function normalizeObsState(raw: unknown): ObsState {
       playing: r.videos?.playing && Array.isArray(r.videos.playing.items) ? r.videos.playing : null,
       halftime: { ...base.videos.halftime, ...r.videos?.halftime, ids: Array.isArray(r.videos?.halftime?.ids) ? r.videos.halftime.ids : [] },
       kickoff: { ...base.videos.kickoff, ...r.videos?.kickoff },
+      split: r.videos?.split === true,
     },
     sizes: Object.fromEntries(OBS_SIZES.map((x) => [x.id, clampSize(r.sizes?.[x.id])])) as Record<ObsSizeId, number>,
   };

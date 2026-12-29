@@ -292,6 +292,8 @@ export interface ObsVideos {
   halftime: { auto: boolean; mode: 'all' | 'ads' | 'picked'; ids: string[] };
   /** The live intro: going from «Prepartit» to «Partit» plays this video first. */
   kickoff: { auto: boolean; id: string | null };
+  /** «Anunci + càmera»: sponsor ads play in a big box with the live camera small at the bottom right (videos stay full screen). */
+  split: boolean;
 }
 
 export interface ObsCardDef {
