@@ -16,6 +16,7 @@ import { SmartImage } from '@/components/ui/SmartImage';
 import { CATEGORY_BY_ID } from '@/config/site';
 import { hrefFor } from '@/hooks/useHashRoute';
 import { useLeagueStore } from '@/store/useLeagueStore';
+import { thumbOf } from '@/lib/images';
 import { useUiStore } from '@/store/useUiStore';
 import { useLeagueView } from '@/hooks/useLeagueView';
 
@@ -121,7 +122,7 @@ export default function HomePage() {
                 transition={{ duration: 0.45, delay: i * 0.07 }}
                 className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10"
               >
-                <SmartImage src={p.imageUrl} alt={p.title} seed={p.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                <SmartImage src={thumbOf(p)} alt={p.title} seed={p.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                 <p className="absolute inset-x-3 bottom-2.5 truncate font-display text-sm font-black uppercase text-white">{p.title}</p>
               </motion.a>

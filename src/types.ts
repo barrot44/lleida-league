@@ -138,6 +138,8 @@ export interface GalleryItem {
   title: string;
   matchday?: number;
   imageUrl: string;
+  /** Small copy (640 px) shown in the grids; the full `imageUrl` only loads when the photo is opened. */
+  thumbUrl?: string;
   category: CategoryId | 'general';
   teamId?: string;
   date: string;

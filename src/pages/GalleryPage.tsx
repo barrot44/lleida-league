@@ -11,6 +11,10 @@ import { CATEGORIES, CATEGORY_BY_ID, SITE } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useLookups } from '@/hooks/useLeagueView';
 import { cn, formatDateShort } from '@/lib/utils';
+import { thumbOf } from '@/lib/images';
+
+/** Photos shown at first and on each «Mostra'n més»: nobody downloads the whole gallery just by opening it. */
+const PAGE = 24;
 
 const RATIOS = ['4 / 3', '3 / 4', '1 / 1', '16 / 10', '4 / 5', '5 / 4'];
 const ratioOf = (id: string) => RATIOS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % RATIOS.length];
@@ -45,6 +49,11 @@ function PhotosSection() {
         .sort((a, b) => b.date.localeCompare(a.date)),
     [gallery, cat, matchday, teamId],
   );
+  // Changing a filter starts again from the first page.
+  const filterKey = `${cat}|${matchday}|${teamId}`;
+  const [shown, setShown] = useState({ key: filterKey, n: PAGE });
+  const limit = shown.key === filterKey ? shown.n : PAGE;
+  const visible = items.slice(0, limit);
 
   return (
     <div>
@@ -89,7 +98,7 @@ function PhotosSection() {
       ) : (
         <div className="columns-2 gap-3 sm:gap-4 md:columns-3 xl:columns-4">
           <AnimatePresence mode="popLayout">
-            {items.map((g, i) => {
+            {visible.map((g, i) => {
               const team = g.teamId ? teamMap.get(g.teamId) : undefined;
               return (
                 <motion.button
@@ -104,7 +113,7 @@ function PhotosSection() {
                   style={{ aspectRatio: ratioOf(g.id) }}
                   aria-label={`Obre la foto: ${g.title}`}
                 >
-                  <SmartImage src={g.imageUrl} alt={g.title} seed={g.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  <SmartImage src={thumbOf(g)} alt={g.title} seed={g.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
                   <span className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
                     <Maximize2 size={14} />
@@ -124,6 +133,17 @@ function PhotosSection() {
               );
             })}
           </AnimatePresence>
+        </div>
+      )}
+
+      {items.length > limit && (
+        <div className="mt-8 flex flex-col items-center gap-2">
+          <button type="button" className="btn-gold" data-more-photos onClick={() => setShown({ key: filterKey, n: limit + PAGE })}>
+            <Images size={16} /> Mostra’n {Math.min(PAGE, items.length - limit)} més
+          </button>
+          <span className="text-xs text-slate-500">
+            {limit} de {items.length} fotos
+          </span>
         </div>
       )}
 

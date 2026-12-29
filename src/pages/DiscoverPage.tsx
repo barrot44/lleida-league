@@ -12,6 +12,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { celebrate } from '@/lib/confetti';
 import { KIND_LABEL, balances, newestFirst, signed, usesLleidalitos } from '@/lib/lleidalitos';
 import { cn, formatDateShort } from '@/lib/utils';
+import { thumbOf } from '@/lib/images';
 import type { ChampionCategory } from '@/types';
 
 type SectionId = 'qui-som' | 'palmares' | 'grada' | 'collaboradors' | 'arbitres' | 'moneda';
@@ -154,7 +155,7 @@ function Grada() {
               style={{ aspectRatio: RATIOS[i % RATIOS.length] }}
               aria-label={`Obre la foto ${i + 1} de la grada`}
             >
-              <SmartImage src={p.imageUrl} alt={p.title} seed={p.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <SmartImage src={thumbOf(p)} alt={p.title} seed={p.id} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
             </button>
           ))}
         </div>

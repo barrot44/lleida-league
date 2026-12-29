@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Images, Loader2, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
+import { Gauge, ImagePlus, Images, Loader2, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
 import type { CategoryId, GalleryItem } from '@/types';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SmartImage } from '@/components/ui/SmartImage';
@@ -8,7 +8,8 @@ import { CATEGORIES, CATEGORY_BY_ID } from '@/config/site';
 import { useLeagueStore } from '@/store/useLeagueStore';
 import { useUiStore } from '@/store/useUiStore';
 import { toISODate, uid } from '@/lib/utils';
-import { uploadImage } from '@/lib/upload';
+import { isStoredPhoto, thumbFromUrl, uploadPhoto } from '@/lib/upload';
+import { thumbOf } from '@/lib/images';
 
 const blank = (): GalleryItem => ({
   id: uid('g'),
@@ -49,9 +50,9 @@ function BulkUpload() {
         const i = next++;
         const file = files[i];
         try {
-          const imageUrl = await uploadImage(file, 'photo', 'galeria');
+          const { imageUrl, thumbUrl } = await uploadPhoto(file, 'galeria');
           const title = meta.title.trim() ? (files.length > 1 ? `${meta.title.trim()} (${i + 1})` : meta.title.trim()) : titleFromFile(file.name);
-          upsertGallery({ id: uid('g'), title, imageUrl, category: meta.category, matchday: meta.matchday, teamId: meta.teamId, date: meta.date, caption: '', tags });
+          upsertGallery({ id: uid('g'), title, imageUrl, thumbUrl, category: meta.category, matchday: meta.matchday, teamId: meta.teamId, date: meta.date, caption: '', tags });
         } catch {
           failed.push(file.name);
         }
@@ -149,6 +150,74 @@ function BulkUpload() {
   );
 }
 
+/** Gallery photos still shown full size in the grids (uploaded before the small copies existed). */
+const needsThumb = (g: GalleryItem) => !g.thumbUrl && isStoredPhoto(g.imageUrl);
+
+/** Small copy for one photo, saved on the photo as it is NOW (it may have been edited in the meantime). */
+async function addThumb(id: string, imageUrl: string) {
+  const thumbUrl = await thumbFromUrl(imageUrl);
+  const { gallery, upsertGallery } = useLeagueStore.getState();
+  const cur = gallery.find((g) => g.id === id);
+  if (cur && cur.imageUrl === imageUrl) upsertGallery({ ...cur, thumbUrl });
+}
+
+/** Creates the small copies the public gallery needs, three at a time, with progress. */
+function ThumbsCard() {
+  const gallery = useLeagueStore((s) => s.gallery);
+  const toast = useUiStore((s) => s.toast);
+  const [run, setRun] = useState<{ done: number; total: number } | null>(null);
+  const missing = gallery.filter(needsThumb);
+  if (!missing.length && !run) return null;
+
+  const start = async () => {
+    const list = missing.map((g) => ({ id: g.id, url: g.imageUrl }));
+    let next = 0;
+    let done = 0;
+    let failed = 0;
+    setRun({ done: 0, total: list.length });
+    const worker = async () => {
+      while (next < list.length) {
+        const { id, url } = list[next++];
+        try {
+          await addThumb(id, url);
+        } catch {
+          failed++;
+        }
+        setRun({ done: ++done, total: list.length });
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setRun(null);
+    if (failed) toast(`Fetes ${list.length - failed} miniatures. ${failed} no s’han pogut fer: torna-ho a provar.`, 'error');
+    else toast('Galeria optimitzada: ara la web carrega fotos petites.');
+  };
+
+  return (
+    <div className="card flex flex-col gap-4 border-amber-400/40 bg-amber-400/[0.06] p-5 sm:flex-row sm:items-center" data-thumbs-card>
+      <Gauge size={30} className="shrink-0 text-amber-400" />
+      <div className="min-w-0 flex-1 text-sm text-slate-300">
+        <p className="font-display text-lg font-black uppercase text-white">Fes la galeria lleugera</p>
+        {run ? (
+          <>
+            <p className="mt-1">Fent miniatures: {run.done} de {run.total}… No tanquis aquesta pàgina.</p>
+            <span className="mt-2 block h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full bg-amber-400 transition-all" style={{ width: `${(run.done / run.total) * 100}%` }} />
+            </span>
+          </>
+        ) : (
+          <p className="mt-1">
+            {missing.length === 1 ? '1 foto es carrega' : `${missing.length} fotos es carreguen`} a mida completa a la web pública i gasten molta transferència de Supabase. Crea’n una còpia petita:
+            la galeria la farà servir i la foto gran només es carregarà quan algú l’obri.
+          </p>
+        )}
+      </div>
+      <button type="button" className="btn-gold shrink-0" disabled={!!run} onClick={() => void start()} data-make-thumbs>
+        {run ? <Loader2 size={16} className="animate-spin" /> : <Gauge size={16} />} {run ? 'Optimitzant…' : `Crea les miniatures (${missing.length})`}
+      </button>
+    </div>
+  );
+}
+
 export function GalleryManager() {
   const gallery = useLeagueStore((s) => s.gallery);
   const teams = useLeagueStore((s) => s.teams);
@@ -171,14 +240,20 @@ export function GalleryManager() {
   const save = () => {
     if (!form.imageUrl.trim()) return toast('Enganxa l’URL de la imatge.', 'error');
     if (!form.title.trim()) return toast('Afegeix un títol o peu de foto.', 'error');
+    const imageUrl = form.imageUrl.trim();
+    const before = gallery.find((g) => g.id === form.id);
+    // A new picture needs its own small copy (the old one belonged to the photo it replaced).
+    const thumbUrl = before && before.imageUrl === imageUrl ? form.thumbUrl : undefined;
     upsertGallery({
       ...form,
+      thumbUrl,
       title: form.title.trim(),
-      imageUrl: form.imageUrl.trim(),
+      imageUrl,
       caption: form.caption.trim(),
       tags: tags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
     });
     toast(editing ? 'Foto actualitzada amb èxit!' : 'Foto afegida a la galeria!');
+    if (!thumbUrl && isStoredPhoto(imageUrl)) void addThumb(form.id, imageUrl).catch(() => {});
     reset();
   };
 
@@ -191,6 +266,7 @@ export function GalleryManager() {
 
   return (
     <div className="space-y-6">
+      {!editing && <ThumbsCard />}
       {!editing && <BulkUpload />}
       <SectionCard
         title={editing ? 'Edita la foto' : 'Afegeix una foto'}
@@ -268,7 +344,7 @@ export function GalleryManager() {
             .map((g) => (
               <li key={g.id} className="group card relative overflow-hidden">
                 <div className="aspect-[4/3]">
-                  <SmartImage src={g.imageUrl} alt={g.title} seed={g.id} className="h-full w-full object-cover" />
+                  <SmartImage src={thumbOf(g)} alt={g.title} seed={g.id} className="h-full w-full object-cover" />
                 </div>
                 <div className="p-2.5">
                   <p className="truncate text-sm font-bold text-white">{g.title}</p>

@@ -48,5 +48,5 @@ interface Props {
 export function SmartImage({ src, alt, seed, className, fallback }: Props) {
   const [broken, setBroken] = useState(false);
   if (broken || !src) return <>{fallback ?? <PitchArt seed={seed ?? alt} className={className} />}</>;
-  return <img src={src} alt={alt} loading="lazy" onError={() => setBroken(true)} className={className} draggable={false} />;
+  return <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setBroken(true)} className={className} draggable={false} />;
 }
