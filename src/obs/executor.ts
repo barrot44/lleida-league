@@ -9,26 +9,60 @@ import { SPLIT_CAM, SPLIT_CAM_BLEED } from '@/obs/splitAd';
  * control panel — from the PC or from a phone — perfectly in sync with its own animations:
  *  - scene changes behind the Lleida League logo transition,
  *  - video files of the OBS computer (the dice result videos): played in a dedicated scene, then back to the live one,
- *  - «Anunci + càmera»: while an ad plays in the big box, the live scene goes, scaled down, behind the overlay's small window.
+ *  - «Anunci + càmera»: while an ad plays in the big box, the camera of the live scene goes, small, behind the overlay's window.
  */
 
 // The names are kept from older versions, so the scene an OBS already has is reused instead of making a new one.
 export const VIDEO_SCENE = 'Lleida League · Repetició';
 export const VIDEO_MEDIA = 'Lleida League · Vídeo repetició';
-/** The ad break with the camera: the live scene (small, in the box) with the overlay on top. */
+/** The ad break with the camera: only the camera (small, in the box), the live scene's sound and the overlay on top. */
 export const AD_SCENE = 'Lleida League · Anunci';
+
+/** Cameras and capture cards (Windows, Mac, Linux, NDI, phone apps). */
+const CAMERA_KINDS = new Set(['dshow_input', 'av_capture_input', 'av_capture_input_v2', 'macos-avcapture', 'macos-avcapture-fast', 'v4l2_input', 'pipewire-camera-source', 'decklink-input', 'aja_source', 'ndi_source', 'droidcam_obs']);
+/** Any other source counts as the camera if it is called like one («Càmera», «Webcam», «Mòbil»…). */
+const CAMERA_NAME = /c[aàá]m|webcam|m[oòó]bil|movil|phone/i;
+/** Microphones and sound: carried to the ad scene so the live sound goes on as before. */
+const AUDIO_KINDS = new Set(['wasapi_input_capture', 'wasapi_output_capture', 'wasapi_process_output_capture', 'coreaudio_input_capture', 'coreaudio_output_capture', 'sck_audio_capture', 'pulse_input_capture', 'pulse_output_capture', 'alsa_input_capture', 'jack_output_capture']);
+/** Never the camera. */
+const NOT_CAMERA = new Set(['browser_source', 'image_source', 'slideshow', 'slideshow_v2', 'color_source', 'color_source_v3', 'text_gdiplus', 'text_gdiplus_v2', 'text_gdiplus_v3', 'text_ft2_source', 'text_ft2_source_v2', ...AUDIO_KINDS]);
+
+interface Crop {
+  cropLeft: number;
+  cropRight: number;
+  cropTop: number;
+  cropBottom: number;
+}
+
+interface SceneItem {
+  sceneItemId: number;
+  sourceName: string;
+  sourceType?: string;
+  inputKind?: string | null;
+  isGroup?: boolean | null;
+  sceneItemEnabled?: boolean;
+  sceneItemTransform?: Partial<Crop> & { width?: number; height?: number };
+}
+
+interface Found {
+  name: string;
+  kind: string;
+  on: boolean;
+  area: number;
+  crop: Crop;
+}
 
 const COVER_IN_MS = 560;
 const COVER_OUT_MS = 520;
 const MAX_AGE_MS = 60_000;
 const DONE_KEY = 'lleida-league:obs-done';
-/** Live scene and overlay item hidden during «Anunci + càmera», to give them back after a reload. */
+/** Live scene to go back to after «Anunci + càmera», kept for a reload in the middle of the break. */
 const SPLIT_KEY = 'lleida-league:obs-split';
 
 interface SplitOn {
   live: string;
-  /** The overlay's item in the live scene: hidden meanwhile, or the small box would show the overlay again. */
-  item: number;
+  /** Older versions hid the overlay in the live scene meanwhile: an item saved by them is shown again. */
+  item?: number;
 }
 
 export interface ExecFx {
@@ -96,13 +130,13 @@ export class ObsExecutor {
       const name = String(d.sceneName);
       if (name !== VIDEO_SCENE && name !== AD_SCENE) this.lastLiveScene = name;
       this.patch({ currentScene: name });
-      // Someone changed the scene in the middle of an ad with the camera: the live scene gets its overlay back.
+      // Someone changed the scene in the middle of an ad with the camera: the break is over for OBS.
       if (this.split && name !== AD_SCENE) {
         const was = this.split;
         this.split = null;
         this.splitSkip = true;
         save(SPLIT_KEY, null);
-        void this.req('SetSceneItemEnabled', { sceneName: was.live, sceneItemId: was.item, sceneItemEnabled: true }).catch(() => {});
+        if (was.item != null) void this.req('SetSceneItemEnabled', { sceneName: was.live, sceneItemId: was.item, sceneItemEnabled: true }).catch(() => {});
         this.onFx({ camLive: false, camScene: false });
       }
     });
@@ -339,44 +373,96 @@ export class ObsExecutor {
     }
   }
 
-  /** The ad scene: the live scene, small, exactly behind the overlay's window, and the overlay on top. */
+  /** Every source of a scene, also inside its groups and nested scenes (a few levels). */
+  private async sourcesOf(scene: string, group = false, on = true, depth = 0, seen = new Set<string>()): Promise<(SceneItem & { on: boolean })[]> {
+    if (depth > 3 || seen.has(scene)) return [];
+    seen.add(scene);
+    const { sceneItems } = await this.req<{ sceneItems: SceneItem[] }>(group ? 'GetGroupSceneItemList' : 'GetSceneItemList', { sceneName: scene });
+    const out: (SceneItem & { on: boolean })[] = [];
+    for (const it of sceneItems ?? []) {
+      const itOn = on && it.sceneItemEnabled !== false;
+      if (it.isGroup || it.sourceType === 'OBS_SOURCE_TYPE_SCENE') {
+        try {
+          out.push(...(await this.sourcesOf(it.sourceName, !!it.isGroup, itOn, depth + 1, seen)));
+        } catch {
+          /* not readable: skip it */
+        }
+      } else out.push({ ...it, on: itOn });
+    }
+    return out;
+  }
+
+  /** The camera of the live scene (the one on screen and biggest, if there are several) and its sound sources. */
+  private async liveSources(live: string, overlay: string): Promise<{ camera: Found | null; audio: string[] }> {
+    const all = await this.sourcesOf(live);
+    const cams: (Found & { score: number })[] = [];
+    const audio: string[] = [];
+    for (const it of all) {
+      const kind = it.inputKind ?? '';
+      if (it.sourceName === overlay || it.sourceName === VIDEO_MEDIA) continue;
+      if (AUDIO_KINDS.has(kind)) {
+        if (it.on && !audio.includes(it.sourceName)) audio.push(it.sourceName);
+        continue;
+      }
+      const score = CAMERA_KINDS.has(kind) ? 2 : !NOT_CAMERA.has(kind) && CAMERA_NAME.test(it.sourceName) ? 1 : 0;
+      if (!score) continue;
+      const t = it.sceneItemTransform ?? {};
+      cams.push({
+        name: it.sourceName,
+        kind,
+        on: it.on,
+        score,
+        area: (t.width ?? 0) * (t.height ?? 0),
+        crop: { cropLeft: t.cropLeft ?? 0, cropRight: t.cropRight ?? 0, cropTop: t.cropTop ?? 0, cropBottom: t.cropBottom ?? 0 },
+      });
+    }
+    cams.sort((x, y) => Number(y.on) - Number(x.on) || y.score - x.score || y.area - x.area);
+    return { camera: cams[0] ?? null, audio };
+  }
+
+  /**
+   * The ad scene: the live camera, small and filling the overlay's window, the live sound, and the overlay on top.
+   * Not the whole live scene: it holds the overlay too, which then showed itself again inside the window.
+   * This scene belongs to the app: whatever else is in it goes away.
+   */
   private async buildAdScene(live: string, overlay: string) {
+    const { camera, audio } = await this.liveSources(live, overlay);
+    if (!camera) throw new Error(`No trobo la càmera a l’escena «${live}»: l’anunci surt sense la càmera petita. Posa-li un nom amb «Càmera».`);
     try {
       await this.req('CreateScene', { sceneName: AD_SCENE });
     } catch (e) {
       if (!is(e, 601)) throw e;
     }
-    type Item = { sceneItemId: number; sourceName: string; sourceType?: string };
-    const { sceneItems } = await this.req<{ sceneItems: Item[] }>('GetSceneItemList', { sceneName: AD_SCENE });
-    // A live scene of an earlier break (another scene was on air then) goes away.
+    const keep = new Set([overlay, camera.name, ...audio]);
+    const { sceneItems } = await this.req<{ sceneItems: SceneItem[] }>('GetSceneItemList', { sceneName: AD_SCENE });
     for (const it of sceneItems) {
-      if (it.sourceType === 'OBS_SOURCE_TYPE_SCENE' && it.sourceName !== live) await this.req('RemoveSceneItem', { sceneName: AD_SCENE, sceneItemId: it.sceneItemId });
+      if (!keep.has(it.sourceName) || it.sourceType === 'OBS_SOURCE_TYPE_SCENE') await this.req('RemoveSceneItem', { sceneName: AD_SCENE, sceneItemId: it.sceneItemId });
     }
-    const cam = sceneItems.find((it) => it.sourceName === live)?.sceneItemId ?? (await this.req<{ sceneItemId: number }>('CreateSceneItem', { sceneName: AD_SCENE, sourceName: live, sceneItemEnabled: true })).sceneItemId;
+    for (const name of audio) {
+      const a = await this.itemIn(AD_SCENE, name);
+      await this.req('SetSceneItemEnabled', { sceneName: AD_SCENE, sceneItemId: a.id, sceneItemEnabled: true });
+    }
+    const cam = await this.itemIn(AD_SCENE, camera.name);
     const video = await this.req<{ baseWidth: number; baseHeight: number }>('GetVideoSettings');
     const sx = video.baseWidth / 1920;
     const sy = video.baseHeight / 1080;
-    const w = SPLIT_CAM.w + SPLIT_CAM_BLEED * 2;
-    const h = (w * 1080) / 1920;
+    // It fills the window without stretching (the same crop as in the live scene); what is left over stays under the overlay.
     await this.req('SetSceneItemTransform', {
       sceneName: AD_SCENE,
-      sceneItemId: cam,
+      sceneItemId: cam.id,
       sceneItemTransform: {
         positionX: (SPLIT_CAM.x - SPLIT_CAM_BLEED) * sx,
-        positionY: (SPLIT_CAM.y - (h - SPLIT_CAM.h) / 2) * sy,
+        positionY: (SPLIT_CAM.y - SPLIT_CAM_BLEED) * sy,
         alignment: 5,
         rotation: 0,
-        boundsType: 'OBS_BOUNDS_STRETCH',
-        boundsWidth: w * sx,
-        boundsHeight: h * sy,
+        boundsType: 'OBS_BOUNDS_SCALE_OUTER',
+        boundsWidth: (SPLIT_CAM.w + SPLIT_CAM_BLEED * 2) * sx,
+        boundsHeight: (SPLIT_CAM.h + SPLIT_CAM_BLEED * 2) * sy,
         boundsAlignment: 0,
-        cropLeft: 0,
-        cropRight: 0,
-        cropTop: 0,
-        cropBottom: 0,
+        ...camera.crop,
       },
     });
-    await this.req('SetSceneItemEnabled', { sceneName: AD_SCENE, sceneItemId: cam, sceneItemEnabled: true });
+    await this.req('SetSceneItemEnabled', { sceneName: AD_SCENE, sceneItemId: cam.id, sceneItemEnabled: true });
     const top = await this.itemIn(AD_SCENE, overlay);
     if (top.created) await this.fit(AD_SCENE, top.id);
     await this.req('SetSceneItemEnabled', { sceneName: AD_SCENE, sceneItemId: top.id, sceneItemEnabled: true });
@@ -398,23 +484,14 @@ export class ObsExecutor {
       this.splitSkip = true;
       throw new Error('No trobo la capa a OBS: l’anunci surt sense la càmera petita.');
     }
-    let item: number;
-    try {
-      item = (await this.req<{ sceneItemId: number }>('GetSceneItemId', { sceneName: live, sourceName: overlay })).sceneItemId;
-    } catch {
-      this.splitSkip = true;
-      throw new Error(`La capa no és directament a l’escena «${live}»: l’anunci surt sense la càmera petita.`);
-    }
     this.patch({ busy: 'Anunci amb la càmera…' });
-    // The frame stays on screen (window covered) from now until the camera is back in the live scene.
+    // The frame stays on screen (window covered) from now until the live scene is back on air.
     this.onFx({ camScene: true, camLive: false });
     try {
       await this.buildAdScene(live, overlay);
-      this.split = { live, item };
+      this.split = { live };
       save(SPLIT_KEY, this.split);
       await this.req('SetCurrentProgramScene', { sceneName: AD_SCENE });
-      // Only now: until the cut, the live scene on air still needs its overlay.
-      await this.req('SetSceneItemEnabled', { sceneName: live, sceneItemId: item, sceneItemEnabled: false });
       await sleep(this.transitionMs + 80);
       if (this.split) this.onFx({ camLive: true });
     } catch (e) {
@@ -446,12 +523,14 @@ export class ObsExecutor {
     }
   }
 
-  /** The live scene with its overlay again, on air. */
+  /** The live scene on air again. */
   private async giveBack(was: SplitOn) {
-    try {
-      await this.req('SetSceneItemEnabled', { sceneName: was.live, sceneItemId: was.item, sceneItemEnabled: true });
-    } catch {
-      /* the scene or the item no longer exists */
+    if (was.item != null) {
+      try {
+        await this.req('SetSceneItemEnabled', { sceneName: was.live, sceneItemId: was.item, sceneItemEnabled: true });
+      } catch {
+        /* the scene or the item no longer exists */
+      }
     }
     // Asked to OBS itself: the «scene changed» event may not have arrived yet.
     const cur = await this.req<{ sceneName?: string; currentProgramSceneName?: string }>('GetCurrentProgramScene');
