@@ -280,6 +280,8 @@ export interface ObsVideoItem {
   kind: 'video' | 'ad';
   /** Length, read when it was added: lets every overlay and the panel agree on where the playback is. */
   seconds: number;
+  /** Always full screen, even with «Anunci + càmera». Not set = only if its name says «intro». */
+  full?: boolean;
 }
 
 export interface ObsVideos {

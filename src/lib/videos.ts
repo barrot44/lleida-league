@@ -110,6 +110,9 @@ export function videoPosition(playing: ObsVideos['playing'], now: number): { ind
 export const libraryOrder = (v: ObsVideos) => [...v.library.filter((x) => x.kind === 'video'), ...v.library.filter((x) => x.kind === 'ad')];
 
 /** The intro played when the match starts (from «Prepartit»), or null. */
+/** Played full screen even with «Anunci + càmera»: the intros (by name) or the ones marked so. */
+export const alwaysFull = (v: ObsVideoItem): boolean => v.full ?? /intro/i.test(v.title);
+
 export const kickoffItem = (v: ObsVideos): ObsVideoItem | null => (v.kickoff.auto ? (v.library.find((x) => x.id === v.kickoff.id) ?? null) : null);
 
 /** What the «Descans» situation plays (empty when it is off). */

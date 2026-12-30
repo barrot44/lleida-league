@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Clapperboard, Megaphone } from 'lucide-react';
 import type { ObsScoreboard, ObsVideoItem, ObsVideos } from '@/obs/types';
-import { VIDEO_LEAD_MS, fmtSeconds, videoPosition } from '@/lib/videos';
+import { VIDEO_LEAD_MS, alwaysFull, fmtSeconds, videoPosition } from '@/lib/videos';
 import { GOLD_GRADIENT } from '@/obs/overlay/kit';
 import { SPLIT_LEAVE_S } from '@/obs/splitAd';
 import { SplitAdFrame, type CamView } from '@/obs/overlay/SplitAd';
@@ -52,7 +52,7 @@ export function VideoLayer({ playing, volume, now, preview, split, cam = 'live',
   const fadeIn = Math.min(1, Math.max(0, (now - (local.at - VIDEO_LEAD_MS)) / 350));
   const fadeOut = over ? 0 : pos && pos.left < 0.45 ? pos.left / 0.45 : 1;
   // Every video and ad of the list, except the live intro at kick-off (always full screen).
-  const isSplit = (x?: ObsVideoItem) => !!split && !playing.full && !!x;
+  const isSplit = (x?: ObsVideoItem) => !!split && !playing.full && !!x && !alwaysFull(x);
   // During the black pause between two videos, the layout of the one coming.
   const splitNow = isSplit(item);
   const itemLeft = pos && !pos.gap && item ? Math.max(0, item.seconds - pos.offset) : Infinity;

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Clapperboard, Coffee, Link2, ListChecks, Loader2, Megaphone, Play, Square, Trash2, Upload, Volume1 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Clapperboard, Coffee, Link2, ListChecks, Loader2, Maximize2, Megaphone, Play, Square, Trash2, Upload, Volume1 } from 'lucide-react';
 import type { ObsVideoItem } from '@/obs/types';
 import { useObsStore } from '@/obs/useObsStore';
 import { useUiStore } from '@/store/useUiStore';
@@ -11,7 +11,7 @@ import type { useObsActions } from '@/components/admin/obs/useObsActions';
 import { supabaseEnabled } from '@/lib/supabase';
 import { Toggle } from '@/components/admin/obs/Toggle';
 import { compressVideo } from '@/lib/compress';
-import { MAX_VIDEO_MB, VIDEO_LEAD_MS, deleteVideoFile, fmtSeconds, halftimeItems, newVideoItem, readDuration, totalSeconds, uploadVideo, videoPosition } from '@/lib/videos';
+import { MAX_VIDEO_MB, VIDEO_LEAD_MS, alwaysFull, deleteVideoFile, fmtSeconds, halftimeItems, newVideoItem, readDuration, totalSeconds, uploadVideo, videoPosition } from '@/lib/videos';
 import { cn, uid } from '@/lib/utils';
 
 type Actions = ReturnType<typeof useObsActions>;
@@ -127,6 +127,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
     });
 
   const rename = (id: string, title: string) => set((v) => ({ ...v, library: v.library.map((x) => (x.id === id ? { ...x, title } : x)) }));
+  const toggleFull = (id: string) => set((v) => ({ ...v, library: v.library.map((x) => (x.id === id ? { ...x, full: !alwaysFull(x) } : x)) }));
 
   const remove = async (item: ObsVideoItem) => {
     set((v) => ({ ...v, library: v.library.filter((x) => x.id !== item.id) }));
@@ -156,6 +157,20 @@ export function VideoControls({ actions }: { actions: Actions }) {
         </button>
         {item.kind === 'ad' ? <Megaphone size={16} className="shrink-0 text-amber-300" /> : <Clapperboard size={16} className="shrink-0 text-cyan-300" />}
         <input className="min-w-0 flex-1 bg-transparent text-sm font-bold text-white outline-none focus:text-amber-200" value={item.title} onChange={(e) => rename(item.id, e.target.value)} aria-label="Nom del vídeo" />
+        {videos.split && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={alwaysFull(item)}
+            onClick={() => toggleFull(item.id)}
+            title={alwaysFull(item) ? 'Surt sempre a pantalla completa (prem per posar-lo amb la càmera)' : 'Surt amb la càmera petita (prem perquè surti a pantalla completa)'}
+            aria-label={`${item.title}: sempre a pantalla completa`}
+            data-full-toggle
+            className={cn('flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition', alwaysFull(item) ? 'border-cyan-400/60 bg-cyan-400/15 text-cyan-200' : 'border-white/10 text-slate-500 hover:text-white')}
+          >
+            <Maximize2 size={12} /> {alwaysFull(item) ? 'Pantalla completa' : 'Amb càmera'}
+          </button>
+        )}
         <span className="shrink-0 font-mono text-xs text-slate-400">{fmtSeconds(item.seconds)}</span>
         <button className="btn-ghost !p-1.5" disabled={i === 0} onClick={() => move(item.id, -1)} aria-label={`Puja ${item.title}`}>
           <ArrowUp size={14} />
@@ -226,7 +241,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
         {videos.split && (
           <p className={cn('mt-2 text-[11px] leading-relaxed', exec?.connected ? 'text-emerald-300/90' : 'text-amber-200/90')}>
             {exec?.connected
-              ? 'OBS està connectat: mentre surt qualsevol vídeo o anunci, OBS posa tota la imatge de la càmera, petita, dins el requadre. Només la intro automàtica en començar el partit surt a pantalla completa.'
+              ? 'OBS està connectat: mentre surt qualsevol vídeo o anunci, OBS posa tota la imatge de la càmera, petita, dins el requadre. Les intros (i els que marquis amb «Pantalla completa») surten sempre a tota la pantalla.'
               : 'Perquè al requadre petit hi surti tota la imatge de la càmera, la capa d’OBS ha d’estar connectada: a «Connexió amb OBS», connecta’t des de l’ordinador d’OBS i prem «Afegeix la capa a l’escena actual». Si no, al requadre només es veu la cantonada de baix a la dreta de la càmera.'}
           </p>
         )}
