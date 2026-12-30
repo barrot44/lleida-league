@@ -1,6 +1,6 @@
 import type { ObsState } from '@/obs/types';
 import { normalizeObsState } from '@/obs/state';
-import { getSupabase, supabaseEnabled, supabaseRest } from '@/lib/supabase';
+import { getSupabase, restRead, supabaseEnabled } from '@/lib/supabase';
 
 /**
  * How the admin panel reaches the overlay inside OBS:
@@ -42,13 +42,8 @@ function writeLocal(state: ObsState) {
   }
 }
 
-const readHeaders = (): Record<string, string> => {
-  const key = supabaseRest.key ?? '';
-  return key.startsWith('eyJ') ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
-};
-
 async function fetchRemote(): Promise<ObsState | null> {
-  const res = await fetch(`${supabaseRest.url}/rest/v1/${OBS_TABLE}?id=eq.main&select=data`, { headers: readHeaders(), cache: 'no-store' });
+  const res = await restRead(`${OBS_TABLE}?id=eq.main&select=data`);
   if (!res.ok) throw new Error(res.status === 404 ? 'missing-table' : `HTTP ${res.status}`);
   const rows = (await res.json()) as { data: unknown }[];
   return rows[0] ? normalizeObsState(rows[0].data) : null;
@@ -93,7 +88,13 @@ export function subscribeObs({ onState, onReadStatus, realtime: useRealtime = tr
     onReadStatus?.('connecting');
     let realtime = false;
     let timer = 0;
+    // Public pages (no realtime): a tab in the background does not ask; it catches up as soon as it is shown again.
+    const idle = () => !useRealtime && typeof document !== 'undefined' && document.hidden;
     const poll = async () => {
+      if (idle()) {
+        if (!stopped) timer = window.setTimeout(poll, pollMs);
+        return;
+      }
       let failed = false;
       try {
         deliver(await fetchRemote());
@@ -107,6 +108,12 @@ export function subscribeObs({ onState, onReadStatus, realtime: useRealtime = tr
       if (!stopped) timer = window.setTimeout(poll, failed ? 10_000 : realtime ? 15_000 : pollMs);
     };
     void poll();
+    const onVisible = () => {
+      if (useRealtime || document.hidden || stopped) return;
+      window.clearTimeout(timer);
+      void poll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     let removeChannel = () => {};
     if (useRealtime) void getSupabase()
@@ -134,6 +141,7 @@ export function subscribeObs({ onState, onReadStatus, realtime: useRealtime = tr
 
     cleanupRemote = () => {
       window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
       removeChannel();
     };
   } else {

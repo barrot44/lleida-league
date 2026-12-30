@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import type { Player, Position, Team } from '@/types';
-import { getSupabase, supabaseEnabled, supabaseRest } from '@/lib/supabase';
+import { getSupabase, restRead, supabaseEnabled, supabaseRest } from '@/lib/supabase';
 import { uid } from '@/lib/utils';
 
 /**
@@ -135,7 +135,7 @@ const fromRow = (r: PollRow): MvpPoll => ({ id: r.id, matchId: r.match_id, title
 
 export async function fetchPoll(id: string): Promise<MvpPoll | null> {
   if (!supabaseEnabled) return readJson<MvpPoll[]>(LOCAL_POLLS, []).find((p) => p.id === id) ?? null;
-  const res = await fetch(`${supabaseRest.url}/rest/v1/mvp_polls?id=eq.${encodeURIComponent(id)}&select=*`, { headers: headers(), cache: 'no-store' });
+  const res = await restRead(`mvp_polls?id=eq.${encodeURIComponent(id)}&select=*`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const rows = (await res.json()) as PollRow[];
   return rows[0] ? fromRow(rows[0]) : null;
@@ -150,7 +150,7 @@ export async function fetchOpenPoll(): Promise<MvpPoll | null> {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
     );
   }
-  const res = await fetch(`${supabaseRest.url}/rest/v1/mvp_polls?status=eq.open&select=*&order=created_at.desc&limit=1`, { headers: headers(), cache: 'no-store' });
+  const res = await restRead('mvp_polls?status=eq.open&select=*&order=created_at.desc&limit=1');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const rows = (await res.json()) as PollRow[];
   return rows[0] ? fromRow(rows[0]) : null;

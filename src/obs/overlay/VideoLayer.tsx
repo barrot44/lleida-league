@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Clapperboard, Megaphone } from 'lucide-react';
 import type { ObsScoreboard, ObsVideoItem, ObsVideos } from '@/obs/types';
 import { VIDEO_LEAD_MS, fmtSeconds, videoPosition } from '@/lib/videos';
 import { GOLD_GRADIENT } from '@/obs/overlay/kit';
@@ -29,7 +30,7 @@ interface Props {
  * Full-screen video / ad break, driven by the clock (`playing.at` + the lengths): a copy of the overlay reloaded
  * halfway picks it up at the same point. When it arrives fresh, it starts on THIS computer's clock (soon after it
  * is received), so a phone and the OBS computer whose clocks differ a few seconds still start it from the top.
- * `preview` (admin panel) plays it muted.
+ * `preview` (admin panel) does not load the file (each copy would download it again): a card with its title instead.
  */
 export function VideoLayer({ playing, volume, now, preview, split, cam = 'live', sb, accent, onSplitCam, onSplitSolid }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -102,9 +103,19 @@ export function VideoLayer({ playing, volume, now, preview, split, cam = 'live',
   const hasAds = playing.items.some((x) => x.kind === 'ad');
 
   // Between two videos: a short black screen (the next one waits, already loaded, underneath).
-  const video = <video key={`${playing.id}-${index}`} ref={ref} src={item.url} preload="auto" playsInline muted={preview} className="h-full w-full object-contain" style={{ opacity: gap ? 0 : 1 }} />;
+  const video = preview ? (
+    <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-900 to-black font-display text-white" style={{ opacity: gap ? 0 : 1 }}>
+      <div className="flex flex-col items-center gap-4 text-center">
+        {item.kind === 'ad' ? <Megaphone size={110} className="text-amber-300" /> : <Clapperboard size={110} className="text-cyan-300" />}
+        <p className="max-w-[1100px] text-[72px] font-black uppercase leading-none">{item.title}</p>
+        <p className="text-[34px] font-bold uppercase tracking-[0.25em] text-slate-400">Sona a OBS</p>
+      </div>
+    </div>
+  ) : (
+    <video key={`${playing.id}-${index}`} ref={ref} src={item.url} preload="auto" playsInline className="h-full w-full object-contain" style={{ opacity: gap ? 0 : 1 }} />
+  );
   // Next file loading in the background, so the cut is instant.
-  const preload = next && <video key={`pre-${playing.id}-${index + 1}`} src={next.url} preload="auto" muted className="hidden" />;
+  const preload = next && !preview && <video key={`pre-${playing.id}-${index + 1}`} src={next.url} preload="auto" muted className="hidden" />;
 
   if (splitNow) {
     // Numbered among the split videos around this one.

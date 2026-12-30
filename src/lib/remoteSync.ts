@@ -1,5 +1,5 @@
 import type { LeagueData } from '@/types';
-import { SUPABASE_TABLE, getSupabase, supabaseEnabled, supabaseRest } from '@/lib/supabase';
+import { SUPABASE_TABLE, getSupabase, restRead, supabaseEnabled } from '@/lib/supabase';
 
 /**
  * Remote persistence on Supabase. The whole league is one JSON row (`id = 'main'`).
@@ -16,19 +16,11 @@ export interface RemoteSnapshot {
 
 export type PushOutcome = { status: 'ok'; updatedAt: string } | { status: 'conflict' } | { status: 'error'; message: string };
 
-/**
- * Legacy `anon` keys are JWTs (`eyJ…`) and are also sent as Bearer. The new `sb_publishable_…` keys are NOT JWTs
- * and must only travel in the `apikey` header, otherwise the API rejects the request.
- */
-const readHeaders = (): Record<string, string> => {
-  const key = supabaseRest.key ?? '';
-  return key.startsWith('eyJ') ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
-};
-const rowUrl = (select: string) => `${supabaseRest.url}/rest/v1/${SUPABASE_TABLE}?id=eq.main&select=${select}`;
+const rowPath = (select: string) => `${SUPABASE_TABLE}?id=eq.main&select=${select}`;
 
 export async function pullRemote(): Promise<RemoteSnapshot | null> {
   if (!remoteEnabled) return null;
-  const res = await fetch(rowUrl('data,updated_at'), { headers: readHeaders(), cache: 'no-store' });
+  const res = await restRead(rowPath('data,updated_at'));
   if (!res.ok) throw new Error(`Supabase: lectura fallida (${res.status})`);
   const rows = (await res.json()) as { data: LeagueData; updated_at: string }[];
   return rows[0] ? { data: rows[0].data, updatedAt: rows[0].updated_at } : null;
@@ -36,7 +28,7 @@ export async function pullRemote(): Promise<RemoteSnapshot | null> {
 
 export async function pullRemoteVersion(): Promise<string | null> {
   if (!remoteEnabled) return null;
-  const res = await fetch(rowUrl('updated_at'), { headers: readHeaders(), cache: 'no-store' });
+  const res = await restRead(rowPath('updated_at'));
   if (!res.ok) throw new Error(`Supabase: lectura fallida (${res.status})`);
   const rows = (await res.json()) as { updated_at: string }[];
   return rows[0]?.updated_at ?? null;

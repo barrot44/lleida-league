@@ -18,6 +18,18 @@ export const SUPABASE_TABLE = import.meta.env.VITE_SUPABASE_TABLE || 'league_sta
 export const supabaseEnabled = Boolean(URL_BASE && KEY);
 export const supabaseRest = { url: URL_BASE, key: KEY };
 
+/**
+ * A read anyone can do (`path` = table + query), sent as a plain GET: the public key goes in the address and there are
+ * no custom headers, so the browser skips the extra «preflight» request it otherwise sends first — that doubled every
+ * poll of every visitor (and its line in the Supabase logs). Legacy `eyJ…` keys keep the headers.
+ */
+export function restRead(path: string): Promise<Response> {
+  const key = KEY ?? '';
+  const url = `${URL_BASE}/rest/v1/${path}`;
+  if (key.startsWith('eyJ')) return fetch(url, { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: 'no-store' });
+  return fetch(`${url}${url.includes('?') ? '&' : '?'}apikey=${encodeURIComponent(key)}`, { cache: 'no-store' });
+}
+
 let clientPromise: Promise<SupabaseClient> | null = null;
 
 /** The SDK is only downloaded when someone actually needs it (admin login / writes). */

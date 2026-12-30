@@ -71,7 +71,7 @@ function Scoreboard({ s, now }: { s: ObsState; now: number }) {
 
 /** `/directe`: follow the match that is being streamed (score, clock, cards, vote and the video). */
 export default function LivePage() {
-  const s = useLiveState(3000);
+  const s = useLiveState(5000);
   const now = useNow(500);
   const poll = useOpenPoll();
   const matches = useLeagueStore((st) => st.matches);

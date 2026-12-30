@@ -376,7 +376,7 @@ export function VideoControls({ actions }: { actions: Actions }) {
         ))}
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-        Surten a la capa d’OBS, per sobre de tot. Perquè el so vagi al directe, a OBS obre les propietats de la font de navegador i marca <strong>«Controla l’àudio mitjançant OBS»</strong>. A la vista prèvia d’aquí es veuen sense so.
+        Surten a la capa d’OBS, per sobre de tot. Perquè el so vagi al directe, a OBS obre les propietats de la font de navegador i marca <strong>«Controla l’àudio mitjançant OBS»</strong>. A la vista prèvia d’aquí només hi surt el títol: així el vídeo no es descarrega un altre cop a cada aparell.
       </p>
 
       <ConfirmDialog
